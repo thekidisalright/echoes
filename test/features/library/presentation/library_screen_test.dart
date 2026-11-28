@@ -90,6 +90,12 @@ void main() {
     expect(find.text(AppStrings.emptyLibraryTitle), findsNothing);
   });
 
+  test('contagem de capítulos no singular e no plural', () {
+    expect(AppStrings.chapterCount(1), '1 capítulo');
+    expect(AppStrings.chapterCount(0), '0 capítulos');
+    expect(AppStrings.chapterCount(23), '23 capítulos');
+  });
+
   testWidgets('grade mostra título, autor e detalhe', (tester) async {
     await pump(
       tester,
