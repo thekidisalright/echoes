@@ -47,7 +47,10 @@ class MetadataAudioReader implements MetadataReader {
     StorageEntry file,
     bool includePicture,
   ) async {
-    final options = ParseOptions(skipCovers: !includePicture);
+    final options = ParseOptions(
+      skipCovers: !includePicture,
+      includeChapters: true,
+    );
     final info = FileInfo(
       path: file.name,
       mimeType: file.mimeType,
@@ -96,7 +99,28 @@ class MetadataAudioReader implements MetadataReader {
               bytes: Uint8List.fromList(picture.data),
               mimeType: picture.format,
             ),
+      chapters: _chapters(m.format.chapters),
     );
+  }
+
+  /// Converte para [AudioChapterMark], em ms (o parser usa `timeScale`
+  /// unidades por segundo; sem ele, já são ms) e em ordem de início.
+  static List<AudioChapterMark> _chapters(List<Chapter>? chapters) {
+    if (chapters == null || chapters.isEmpty) return const [];
+    Duration at(int value, int? timeScale) => Duration(
+      milliseconds: timeScale == null || timeScale <= 0 || timeScale == 1000
+          ? value
+          : (value * 1000 / timeScale).round(),
+    );
+    final marks = [
+      for (final c in chapters)
+        AudioChapterMark(
+          title: c.title.trim(),
+          start: at(c.start, c.timeScale),
+          end: c.end == null ? null : at(c.end!, c.timeScale),
+        ),
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    return marks;
   }
 
   static String? _clean(String? value) {

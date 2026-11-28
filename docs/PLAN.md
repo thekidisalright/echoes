@@ -150,9 +150,9 @@ Seguir `docs/FEATURES.md` e `docs/UI.md` à risca. Ordem:
 
 ## Fase 7 — Extras (opcionais, só após a paridade)
 
-- [ ] Velocidade de reprodução por livro (adicionar coluna `playbackSpeed` em `books` → migração para `schemaVersion = 2`).
-- [ ] Capítulos internos de M4B (usar `startMs`/`endMs`; o handler recorta a fonte por capítulo).
-- [ ] Marcar como concluído e filtro de concluídos.
+- [x] Velocidade de reprodução por livro (adicionar coluna `playbackSpeed` em `books` → migração para `schemaVersion = 2`).
+- [x] Capítulos internos de M4B (usar `startMs`/`endMs`; o handler recorta a fonte por capítulo).
+- [x] Marcar como concluído e filtro de concluídos (coluna `completedAt` em `books` → `schemaVersion = 3`).
 
 ---
 
@@ -214,3 +214,14 @@ Anote aqui toda decisão tomada durante a implementação que mude ou detalhe es
 | 2026-11-16 | 6 | Build profile vira `dev.alexandre.echoes.profile` via `androidComponents.onVariants` | Medir com AOT sem apagar o release; `applicationIdSuffix` no buildType `profile` vaza para os módulos dos plugins e quebra o build |
 | 2026-11-16 | — | Depois do aceite da Fase 6, a `flutter-rewrite` vai para a `main` por pull request; o app RN fica preservado na tag `rn-legacy` (`6b13daf`), que substitui `main:` como referência de comportamento | Pedido do usuário: paridade concluída antes da Fase 7 |
 | 2026-11-16 | — | README reescrito para quem usa o app; distribuição pelo GitHub Releases (release `v1.0.0`, APK arm64 assinado); Fase 7 adiada | Escolha do usuário: o README era técnico e desatualizado; publicar a paridade antes dos extras |
+| 2026-11-28 | 7 | Velocidade: opções fixas 0,8 / 1 / 1,25 / 1,5 / 1,75 / 2× numa folha aberta por um botão novo na linha de ações do Player (FEATURES §3.2); aplicada no `load` do handler e gravada em `books.playbackSpeed` | Proposta aceita pelo usuário; mesmo padrão da folha do temporizador |
+| 2026-11-28 | 7 | Migrações testadas com `drift_schemas/` e auxiliares gerados pelo `drift_dev` (já era dependência), contra um banco v1 real | Garante que a biblioteca do usuário (v1 no aparelho) sobe para v2 sem perder dados |
+| 2026-11-28 | — | `res/raw/keep.xml` mantém também `@drawable/audio_service_*` no release | Defeito da v1.0.0: o encolhimento de recursos apagava os ícones que o audio_service busca por nome; no Android 13+ voltar/avançar 15 s viram ações personalizadas e o `setState` do plugin lançava `IllegalArgumentException`, deixando a sessão em `NONE` e sem notificação. O debug não encolhe recursos, por isso a Fase 4 não pegou |
+| 2026-11-28 | 7 | Capítulos internos lidos pelo próprio `metadata_audio` (`includeChapters: true`), sem pacote novo. *Fire & Blood* (755 MB): 23 capítulos, 27 leituras SAF e 8,4 MB lidos no PC — o `moov` de 8 MB já era lido; os títulos somam ~1,2 KB | O parser busca os títulos na trilha de capítulos com `prefetchRange` em paralelo (4 por vez); a leitura via SAF abre um fluxo por pedido e aceita isso |
+| 2026-11-28 | 7 | Marcas só viram capítulos se forem coerentes (`InternalChapters.spans`: ≥ 2, crescentes, dentro da duração, ≥ 1 s cada); senão o arquivo fica inteiro | Sem a trilha de capítulos, o pacote usa a lista Nero (`chpl`) e *infere* a escala esticando o último capítulo até o fim do arquivo (só acerta se ele começar a < 2% do fim). No teste com leitura serial isso deu tempos 6,6% maiores e um último capítulo de 5 ms; a validação recusa esse caso |
+| 2026-11-28 | 7 | Ao reimportar, progresso e marcadores de um capítulo que some são levados ao capítulo do mesmo arquivo que contém o mesmo instante (`InternalChapters.relocate`), antes de apagar os capítulos antigos | Escolha do usuário: não perder a posição em livros já importados como arquivo único |
+| 2026-11-28 | 7 | `MediaItem.id` passou a ser o id do capítulo; URI e trecho vão em `extras` e o handler usa `ClippingAudioSource` | Capítulos internos dividem o mesmo URI; a posição continua relativa ao capítulo, então progresso e marcadores não mudam de formato |
+| 2026-11-28 | 7 | Reescanear a origem do livro carregado: `PlaybackController.beginRescan` grava o progresso e suspende as gravações; `endRescan` leva a posição atual ao capítulo equivalente, grava e recarrega o livro (tocando se tocava); com capítulos iguais só atualiza os textos | Visto no aparelho: o player seguia com o capítulo antigo (o arquivo inteiro) e, ao trocar de livro, o `flush` gravava esse capítulo por cima do progresso convertido; ao reabrir, o capítulo não existia e o livro voltava ao capítulo 1, posição 0 |
+| 2026-11-28 | 7 | Concluído em `books.completedAt` (v3); marca automática quando o último capítulo termina **tocando** (`ProcessingState.completed` no estado do controller); tocar um livro concluído parado no fim recomeça do capítulo 1, posição 0, e desmarca; concluídos saem de "Continue ouvindo" | Proposta aceita pelo usuário; a data permite ordenar ou exibir depois sem nova migração |
+| 2026-11-28 | 7 | Toque longo na grade abre a folha "Opções do audiobook" (editar, restaurar, marcar como concluído), no lugar do diálogo de edição direto; sem "Excluir livro" | Inspirada no app que o usuário usa; muda FEATURES §2 (aprovado) |
+| 2026-11-28 | 7 | Chips da biblioteca descem para uma linha abaixo do título "Biblioteca" (`Wrap`), com "Ocultar concluídos" ao lado de "Recentes" / "Título"; chip extraído para `LibraryChip` | Título e três chips não cabem numa linha de 353 px úteis (aparelho de 393 px) |

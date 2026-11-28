@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/natural_sort.dart';
 import '../../import/domain/import_mode.dart';
+import '../../import/domain/internal_chapters.dart';
 import '../../import/domain/scanned_source.dart';
 import '../domain/book.dart';
 import '../domain/book_summary.dart';
@@ -21,10 +22,13 @@ class LibraryRepository {
   /// Salva o resultado de um escaneamento numa única transação.
   ///
   /// Atualiza só os campos `scanned*` dos livros (edições do usuário,
-  /// `lastPlayedAt` e `createdAt` são preservados), remove livros e capítulos
-  /// que não vieram no escaneamento e reposiciona no primeiro capítulo o
-  /// progresso que apontava para um capítulo removido. Marcadores de
-  /// capítulos removidos são apagados.
+  /// `lastPlayedAt`, `createdAt` e `playbackSpeed` são preservados) e remove
+  /// livros e capítulos que não vieram no escaneamento.
+  ///
+  /// Progresso e marcadores de um capítulo removido cujo arquivo continua no
+  /// livro (ex.: o M4B passou a ter capítulos internos) vão para o capítulo
+  /// novo que contém o mesmo instante do arquivo. Os demais: o progresso
+  /// volta ao primeiro capítulo e os marcadores são apagados.
   Future<void> saveScannedSource(ScannedSource source) {
     final now = _clock().millisecondsSinceEpoch;
     return _db.transaction(() async {
@@ -59,6 +63,7 @@ class LibraryRepository {
             );
 
         final chapterIds = [for (final c in book.chapters) c.id];
+        await _relocateToNewChapters(book, chapterIds, now);
         await (_db.delete(_db.chapters)..where(
               (c) => c.bookId.equals(book.id) & c.id.isNotIn(chapterIds),
             ))
@@ -74,6 +79,8 @@ class LibraryRepository {
                 sortOrder: index,
                 trackNumber: Value(chapter.trackNumber),
                 durationMs: Value(chapter.duration?.inMilliseconds),
+                startMs: Value(chapter.start?.inMilliseconds),
+                endMs: Value(chapter.end?.inMilliseconds),
               ),
           ]);
         });
@@ -109,6 +116,74 @@ class LibraryRepository {
     });
   }
 
+  /// Leva progresso e marcadores dos capítulos de [book] que vão sumir
+  /// para os capítulos novos do mesmo arquivo ([InternalChapters.relocate]).
+  Future<void> _relocateToNewChapters(
+    ScannedBook book,
+    List<String> newIds,
+    int now,
+  ) async {
+    final removed = {
+      for (final row in await (_db.select(
+        _db.chapters,
+      )..where((c) => c.bookId.equals(book.id) & c.id.isNotIn(newIds))).get())
+        row.id: row,
+    };
+    if (removed.isEmpty) return;
+
+    final next = [
+      for (final c in book.chapters)
+        (id: c.id, uri: c.uri, start: c.start, end: c.end),
+    ];
+    ({String chapterId, Duration position})? target(
+      String chapterId,
+      int positionMs,
+    ) {
+      final old = removed[chapterId];
+      if (old == null) return null;
+      return InternalChapters.relocate(
+        uri: old.uri,
+        oldStart: _duration(old.startMs),
+        position: Duration(milliseconds: positionMs),
+        chapters: next,
+      );
+    }
+
+    final progress = await (_db.select(
+      _db.progressEntries,
+    )..where((p) => p.bookId.equals(book.id))).getSingleOrNull();
+    if (progress != null) {
+      final to = target(progress.chapterId, progress.positionMs);
+      if (to != null) {
+        await (_db.update(
+          _db.progressEntries,
+        )..where((p) => p.bookId.equals(book.id))).write(
+          ProgressEntriesCompanion(
+            chapterId: Value(to.chapterId),
+            positionMs: Value(to.position.inMilliseconds),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    }
+
+    final bookmarks = await (_db.select(
+      _db.bookmarks,
+    )..where((b) => b.bookId.equals(book.id))).get();
+    for (final bookmark in bookmarks) {
+      final to = target(bookmark.chapterId, bookmark.positionMs);
+      if (to == null) continue;
+      await (_db.update(
+        _db.bookmarks,
+      )..where((b) => b.id.equals(bookmark.id))).write(
+        BookmarksCompanion(
+          chapterId: Value(to.chapterId),
+          positionMs: Value(to.position.inMilliseconds),
+        ),
+      );
+    }
+  }
+
   /// Remove a origem; livros, capítulos, progresso e marcadores vão junto.
   Future<void> removeSource(String sourceId) =>
       (_db.delete(_db.sources)..where((s) => s.id.equals(sourceId))).go();
@@ -120,6 +195,12 @@ class LibraryRepository {
   }) => (_db.update(_db.sources)..where((s) => s.id.equals(sourceId))).write(
     SourcesCompanion(available: Value(available)),
   );
+
+  /// Grava a velocidade de reprodução do livro. Livro inexistente é ignorado.
+  Future<void> setPlaybackSpeed(String bookId, double speed) =>
+      (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
+        BooksCompanion(playbackSpeed: Value(speed)),
+      );
 
   /// Grava a edição do usuário. [coverPath] nulo mantém a capa atual.
   Future<void> updateBookDetails(
@@ -143,6 +224,17 @@ class LibraryRepository {
     );
   }
 
+  /// Marca ou desmarca o livro como concluído. Livro inexistente é
+  /// ignorado.
+  Future<void> setCompleted(String bookId, {required bool completed}) =>
+      (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
+        BooksCompanion(
+          completedAt: Value(
+            completed ? _clock().millisecondsSinceEpoch : null,
+          ),
+        ),
+      );
+
   /// Volta a exibir os dados da importação.
   Future<void> resetBookDetails(String bookId) =>
       (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
@@ -153,22 +245,25 @@ class LibraryRepository {
         ),
       );
 
-  /// Grade da biblioteca, filtrada por título/autor exibidos.
+  /// Grade da biblioteca, filtrada por título/autor exibidos e, com
+  /// [hideCompleted], sem os livros concluídos.
   Stream<List<BookSummary>> watchLibrary({
     String query = '',
     SortOrder sort = SortOrder.recent,
+    bool hideCompleted = false,
   }) {
     final needle = query.trim().toLowerCase();
     return _watchSummaries().map((summaries) {
-      final visible = needle.isEmpty
-          ? summaries
-          : summaries
-                .where(
-                  (s) => '${s.book.title} ${s.book.author}'
-                      .toLowerCase()
-                      .contains(needle),
-                )
-                .toList();
+      final visible = summaries
+          .where((s) => !hideCompleted || !s.book.completed)
+          .where(
+            (s) =>
+                needle.isEmpty ||
+                '${s.book.title} ${s.book.author}'.toLowerCase().contains(
+                  needle,
+                ),
+          )
+          .toList();
       return visible..sort(switch (sort) {
         SortOrder.recent => _compareRecent,
         SortOrder.title => _compareTitle,
@@ -176,9 +271,9 @@ class LibraryRepository {
     });
   }
 
-  /// Até 3 livros já tocados, mais recentes primeiro.
+  /// Até 3 livros já tocados e não concluídos, mais recentes primeiro.
   Stream<List<BookSummary>> watchContinueListening() => _watchSummaries(
-    where: 'WHERE b.last_played_at IS NOT NULL',
+    where: 'WHERE b.last_played_at IS NOT NULL AND b.completed_at IS NULL',
     orderBy: 'ORDER BY b.last_played_at DESC LIMIT 3',
   );
 
@@ -349,6 +444,10 @@ class LibraryRepository {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(row.lastPlayedAt!),
     createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
+    playbackSpeed: row.playbackSpeed,
+    completedAt: row.completedAt == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(row.completedAt!),
   );
 
   static Chapter _toChapter(ChapterRow row) => Chapter(

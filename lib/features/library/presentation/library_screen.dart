@@ -15,10 +15,11 @@ import '../../settings/presentation/settings_providers.dart';
 import '../domain/sort_order.dart';
 import 'library_providers.dart';
 import 'open_book.dart';
-import 'widgets/book_edit_dialog.dart';
+import 'widgets/book_actions_sheet.dart';
 import 'widgets/book_grid_item.dart';
 import 'widgets/continue_listening_item.dart';
 import 'widgets/empty_state.dart';
+import 'widgets/library_chip.dart';
 import 'widgets/search_field.dart';
 import 'widgets/sort_chips.dart';
 
@@ -44,6 +45,7 @@ class LibraryScreen extends ConsumerWidget {
     final recent = ref.watch(continueListeningProvider).value ?? const [];
     final query = ref.watch(librarySearchProvider);
     final sort = ref.watch(librarySortProvider).value ?? SortOrder.recent;
+    final hideCompleted = ref.watch(hideCompletedProvider).value ?? false;
     final hasBook = ref.watch(
       playerStateProvider.select((s) => s.value?.hasBook ?? false),
     );
@@ -82,23 +84,32 @@ class LibraryScreen extends ConsumerWidget {
                   onChanged: ref.read(librarySearchProvider.notifier).set,
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                Row(
+                const Text(
+                  AppStrings.library,
+                  style: AppTypography.sectionTitle,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                // Ordenação e filtro numa linha que quebra se faltar
+                // espaço (fonte grande).
+                Wrap(
+                  spacing: AppSpacing.sm,
                   children: [
-                    const Expanded(
-                      child: Text(
-                        AppStrings.library,
-                        style: AppTypography.sectionTitle,
-                      ),
-                    ),
                     SortChips(
                       value: sort,
                       onChanged: (order) => ref
                           .read(settingsRepositoryProvider)
                           .setLibrarySort(order),
                     ),
+                    LibraryChip(
+                      label: AppStrings.hideCompleted,
+                      selected: hideCompleted,
+                      onTap: () => ref
+                          .read(settingsRepositoryProvider)
+                          .setHideCompleted(!hideCompleted),
+                    ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
               ],
             ),
           ),
@@ -129,7 +140,7 @@ class LibraryScreen extends ConsumerWidget {
                     summary: summary,
                     onTap: () => openBookAndShowPlayer(context, ref, summary),
                     onLongPress: () =>
-                        showBookEditDialog(context, summary.book),
+                        showBookActionsSheet(context, ref, summary),
                   );
                 },
               ),

@@ -12,6 +12,17 @@ class EmbeddedPicture {
   final String mimeType;
 }
 
+/// Capítulo marcado dentro de um arquivo (ex.: M4B). [end] nulo vai até o
+/// fim do arquivo.
+class AudioChapterMark {
+  const AudioChapterMark({required this.title, required this.start, this.end});
+
+  /// Título vindo do arquivo; vazio se não houver.
+  final String title;
+  final Duration start;
+  final Duration? end;
+}
+
 /// Tags e duração de um arquivo de áudio. Campos ausentes ficam nulos.
 class AudioFileMetadata {
   const AudioFileMetadata({
@@ -22,6 +33,7 @@ class AudioFileMetadata {
     this.trackNumber,
     this.duration,
     this.picture,
+    this.chapters = const [],
   });
 
   final String? title;
@@ -31,6 +43,9 @@ class AudioFileMetadata {
   final int? trackNumber;
   final Duration? duration;
   final EmbeddedPicture? picture;
+
+  /// Capítulos internos, em ordem; vazio se o arquivo não os tiver.
+  final List<AudioChapterMark> chapters;
 }
 
 /// Lê metadados de arquivos de áudio.

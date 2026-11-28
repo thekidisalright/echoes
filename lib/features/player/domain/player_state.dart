@@ -12,6 +12,7 @@ class PlayerState {
     this.playing = false,
     this.buffering = false,
     this.completed = false,
+    this.speed = 1,
   });
 
   static const empty = PlayerState();
@@ -27,6 +28,9 @@ class PlayerState {
 
   /// Terminou o último capítulo.
   final bool completed;
+
+  /// Velocidade de reprodução atual (1 = normal).
+  final double speed;
 
   bool get hasBook => book != null && chapters.isNotEmpty;
 

@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:echoes/app/theme/colors.dart';
 import 'package:echoes/app/theme/theme.dart';
 import 'package:echoes/features/library/domain/book.dart';
 import 'package:echoes/features/library/domain/chapter.dart';
+import 'package:echoes/features/player/data/playback_controller.dart';
 import 'package:echoes/features/player/domain/player_state.dart';
 import 'package:echoes/features/player/presentation/player_providers.dart';
 import 'package:echoes/features/player/presentation/player_screen.dart';
@@ -11,9 +13,18 @@ import 'package:echoes/features/sleep_timer/presentation/sleep_timer_providers.d
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ionicons/ionicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/accessibility.dart';
+
+/// Só registra as velocidades pedidas pela folha.
+class _SpeedController extends Fake implements PlaybackController {
+  final speeds = <double>[];
+
+  @override
+  Future<void> setSpeed(double speed) async => speeds.add(speed);
+}
 
 /// Timer que nunca dispara: o teste só confere o estado exibido.
 class _IdleTimer implements Timer {
@@ -51,11 +62,24 @@ void main() {
 
   late SleepTimerService timer;
   late int pauses;
+  late _SpeedController controller;
 
-  Future<void> openPlayer(WidgetTester tester, Size size) async {
+  Future<void> openPlayer(
+    WidgetTester tester,
+    Size size, {
+    double speed = 1,
+  }) async {
     pauses = 0;
+    controller = _SpeedController();
+    final shown = PlayerState(
+      book: state.book,
+      chapters: state.chapters,
+      chapterIndex: state.chapterIndex,
+      duration: state.duration,
+      speed: speed,
+    );
     timer = SleepTimerService(
-      player: Stream.value(state),
+      player: Stream.value(shown),
       pause: () async => pauses++,
       createTimer: (_, _) => _IdleTimer(),
     );
@@ -77,7 +101,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          playerStateProvider.overrideWith((ref) => Stream.value(state)),
+          playerStateProvider.overrideWith((ref) => Stream.value(shown)),
+          playbackControllerProvider.overrideWithValue(controller),
           playerPositionProvider.overrideWith(
             (ref) => Stream.value(Duration.zero),
           ),
@@ -192,6 +217,51 @@ void main() {
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(find.text('Temporizador'), findsOneWidget);
+    });
+  });
+
+  group('velocidade', () {
+    const size = Size(800, 1400);
+
+    testWidgets('folha lista as velocidades e grava a escolhida', (
+      tester,
+    ) async {
+      await openPlayer(tester, size);
+      expect(find.text('1×'), findsOneWidget);
+      expect(find.bySemanticsLabel('Velocidade: 1×'), findsOneWidget);
+
+      await tester.tap(find.text('1×'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fica salva para este livro.'), findsOneWidget);
+      for (final label in ['0,8×', '1,25×', '1,5×', '1,75×', '2×']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      // A atual aparece no botão e, marcada, na folha.
+      expect(find.text('1×'), findsNWidgets(2));
+      expect(find.byIcon(Ionicons.checkmark), findsOneWidget);
+      await expectAccessible(tester);
+
+      await tester.tap(find.text('1,5×'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fica salva para este livro.'), findsNothing);
+      expect(controller.speeds, [1.5]);
+    });
+
+    testWidgets('botão mostra a velocidade do livro em destaque', (
+      tester,
+    ) async {
+      await openPlayer(tester, size, speed: 1.25);
+      final label = tester.widget<Text>(find.text('1,25×'));
+      expect(label.style?.color, AppColors.accent);
+    });
+
+    testWidgets('"Cancelar" não muda a velocidade', (tester) async {
+      await openPlayer(tester, size);
+      await tester.tap(find.text('1×'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(controller.speeds, isEmpty);
     });
   });
 

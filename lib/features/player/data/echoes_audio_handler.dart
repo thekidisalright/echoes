@@ -32,6 +32,7 @@ class EchoesAudioHandler extends BaseAudioHandler with SeekHandler {
     _subscriptions
       ..add(_player.playbackEventStream.listen(_publishState))
       ..add(_player.playingStream.listen((_) => _publishState()))
+      ..add(_player.speedStream.listen((_) => _publishState()))
       ..add(_player.currentIndexStream.listen(_publishMediaItem))
       ..add(_player.durationStream.listen(_publishDuration))
       ..add(_player.processingStateStream.listen(_onProcessingState));
@@ -50,18 +51,22 @@ class EchoesAudioHandler extends BaseAudioHandler with SeekHandler {
   Stream<bool> get playingStream => _player.playingStream;
   Stream<ProcessingState> get processingStateStream =>
       _player.processingStateStream;
+  Stream<double> get speedStream => _player.speedStream;
 
   Duration get position => _player.position;
   int get currentIndex => _player.currentIndex ?? 0;
   bool get playing => _player.playing;
 
-  /// Carrega os capítulos já no [index] e na [position] iniciais, sem tocar.
+  /// Carrega os capítulos já no [index] e na [position] iniciais, na
+  /// [speed] do livro, sem tocar.
   Future<void> load(
     List<MediaItem> items, {
     required int index,
     required Duration position,
+    double speed = 1,
   }) async {
     await _player.pause();
+    await _player.setSpeed(speed);
     queue.add(items);
     if (items.isEmpty) {
       mediaItem.add(null);
@@ -69,11 +74,33 @@ class EchoesAudioHandler extends BaseAudioHandler with SeekHandler {
       return;
     }
     await _player.setAudioSources(
-      [for (final item in items) AudioSource.uri(Uri.parse(item.id))],
+      [for (final item in items) sourceFor(item)],
       initialIndex: index,
       initialPosition: position,
     );
     _publishMediaItem(index);
+  }
+
+  /// Chaves de `MediaItem.extras` com o arquivo e, em capítulos internos,
+  /// o trecho dele. Sem extras, o id do item é o URI do arquivo.
+  static const uriKey = 'uri';
+  static const startKey = 'startMs';
+  static const endKey = 'endMs';
+
+  /// Fonte de áudio de um item da fila: o arquivo inteiro ou, com início e
+  /// fim, só o trecho do capítulo interno.
+  static AudioSource sourceFor(MediaItem item) {
+    final extras = item.extras ?? const <String, dynamic>{};
+    final uri = Uri.parse(extras[uriKey] as String? ?? item.id);
+    final start = extras[startKey] as int?;
+    final end = extras[endKey] as int?;
+    if (start == null || end == null) return AudioSource.uri(uri);
+    return ClippingAudioSource(
+      child: AudioSource.uri(uri),
+      start: Duration(milliseconds: start),
+      end: Duration(milliseconds: end),
+      duration: Duration(milliseconds: end - start),
+    );
   }
 
   /// Troca os textos e a capa da fila sem recarregar o áudio (o livro foi
@@ -104,6 +131,9 @@ class EchoesAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+
+  @override
+  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
 
   @override
   Future<void> skipToQueueItem(int index) =>

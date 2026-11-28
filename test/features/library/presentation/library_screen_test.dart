@@ -8,6 +8,9 @@ import 'package:echoes/features/library/presentation/library_screen.dart';
 import 'package:echoes/features/player/domain/player_state.dart';
 import 'package:echoes/features/player/presentation/player_providers.dart';
 import 'package:echoes/features/settings/presentation/settings_providers.dart';
+
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +25,7 @@ BookSummary summary(
   Duration? total = const Duration(hours: 5, minutes: 3),
   bool available = true,
   DateTime? lastPlayedAt,
+  DateTime? completedAt,
 }) => BookSummary(
   book: Book(
     id: id,
@@ -32,6 +36,7 @@ BookSummary summary(
     createdAt: DateTime(2026),
     totalDuration: total,
     lastPlayedAt: lastPlayedAt,
+    completedAt: completedAt,
   ),
   sourceAvailable: available,
 );
@@ -43,6 +48,7 @@ void main() {
     List<BookSummary> recent = const [],
     String query = '',
     PlayerState player = PlayerState.empty,
+    bool hideCompleted = false,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -53,6 +59,9 @@ void main() {
             (ref) => Stream.value(SortOrder.recent),
           ),
           playerStateProvider.overrideWith((ref) => Stream.value(player)),
+          hideCompletedProvider.overrideWith(
+            (ref) => Stream.value(hideCompleted),
+          ),
           librarySearchProvider.overrideWith(() => _FixedSearch(query)),
         ],
         child: MaterialApp(theme: buildAppTheme(), home: const LibraryScreen()),
@@ -96,6 +105,48 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(AppStrings.sourceUnavailable), findsOneWidget);
+  });
+
+  testWidgets('livro concluído tem selo, detalhe e rótulo próprios', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      books: [summary('a', title: 'Misery', completedAt: DateTime(2026))],
+    );
+    expect(
+      find.text(
+        '${AppStrings.completed} · ${AppStrings.chapterCount(10)} · 5h 03m',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        AppStrings.listenTo(AppStrings.completedBook('Misery')),
+      ),
+      findsOneWidget,
+    );
+    await expectAccessible(tester);
+  });
+
+  testWidgets('chip "Ocultar concluídos" reflete a configuração', (
+    tester,
+  ) async {
+    await pump(tester, books: [summary('a')], hideCompleted: true);
+    final chip = find.bySemanticsLabel(AppStrings.hideCompleted);
+    expect(chip, findsOneWidget);
+    expect(
+      tester.getSemantics(chip).flagsCollection.isSelected,
+      Tristate.isTrue,
+    );
+  });
+
+  testWidgets('toque longo abre as opções do audiobook', (tester) async {
+    await pump(tester, books: [summary('a', title: 'Misery')]);
+    await tester.longPress(find.text('Misery'));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.editBook), findsOneWidget);
+    expect(find.text(AppStrings.markCompleted), findsOneWidget);
   });
 
   testWidgets('Continue ouvindo marca o livro tocando', (tester) async {

@@ -127,8 +127,10 @@ lib/
     settings/
       data/settings_repository.dart
       presentation/settings_screen.dart
+drift_schemas/                   → schema de cada versão do banco (JSON do drift_dev)
 test/
   (espelha lib/)
+  core/database/generated/       → auxiliares de migração gerados pelo drift_dev
   fakes/                         → FakeStorageGateway, FakeMetadataReader, FakeAudioHandler
 ```
 

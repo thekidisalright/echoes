@@ -44,6 +44,15 @@ abstract final class AppSpacing {
   /// Área mínima de toque.
   static const minTouch = 44.0;
 
+  /// Linha de ação nas folhas inferiores e recuo da divisória entre
+  /// linhas (alinhada ao texto, depois do ícone).
+  static const sheetRow = 52.0;
+  static const sheetRowIndent = lg + listIcon + lg;
+
+  /// Selo de "concluído" sobre a capa.
+  static const badge = 24.0;
+  static const badgeIcon = 15.0;
+
   /// Barras de progresso finas.
   static const progressBar = 4.0;
   static const miniProgressBar = 2.0;

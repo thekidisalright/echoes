@@ -62,6 +62,9 @@ abstract final class AppStrings {
   static const sortRecent = 'Recentes';
   static const sortTitle = 'Título';
   static String chapterCount(int count) => '$count capítulos';
+
+  /// Capítulo interno de M4B sem título no arquivo (gravado no banco).
+  static String untitledChapter(int number) => 'Capítulo $number';
   static const sourceUnavailable = 'Pasta indisponível';
   static const sourceUnavailableHint =
       'A pasta deste livro está indisponível. Atualize a origem para continuar.';
@@ -74,6 +77,15 @@ abstract final class AppStrings {
   static const openBookError = 'Não foi possível abrir este audiobook.';
   static const nowPlaying = 'Tocando agora';
   static const recentlyPlayed = 'Ouvido recentemente';
+  static const hideCompleted = 'Ocultar concluídos';
+  static const completed = 'Concluído';
+  static String completedBook(String title) => '$title, concluído';
+
+  // 2.2 Opções do audiobook (toque longo)
+  static const bookOptions = 'Opções do audiobook';
+  static const markCompleted = 'Marcar como concluído';
+  static const markNotCompleted = 'Marcar como não concluído';
+  static const close = 'Fechar';
 
   // 2.1 Editar audiobook
   static const editBook = 'Editar audiobook';
@@ -101,12 +113,17 @@ abstract final class AppStrings {
   static const bookmarkSaved = 'Salvo';
   static const chapters = 'Capítulos';
   static const cancelTimer = 'Desligar temporizador';
+  static String speedButton(String speed) => 'Velocidade: $speed';
 
   // 3.1 Timer de sono
   static const sleepTimerTitle = 'Temporizador';
   static const sleepTimerMessage = 'Quando deseja pausar?';
   static String sleepTimerMinutes(int minutes) => '$minutes minutos';
   static const sleepTimerEndOfChapter = 'Ao fim do capítulo';
+
+  // Velocidade de reprodução (Fase 7)
+  static const speedTitle = 'Velocidade';
+  static const speedMessage = 'Fica salva para este livro.';
 
   // 4. MiniPlayer
   static const openPlayer = 'Abrir player';

@@ -424,6 +424,182 @@ void main() {
     });
   });
 
+  group('capítulos internos ao reimportar', () {
+    const m4b = 'f:livro.m4b';
+
+    test('guarda início e fim de cada trecho', () async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [part(m4b, 0, 0, 60), part(m4b, 1, 60, 100)]),
+        ]),
+      );
+      final chapters = await library.chaptersOf('dir:1');
+      expect(
+        [for (final c in chapters) c.start],
+        [Duration.zero, const Duration(seconds: 60)],
+      );
+      expect(chapters.last.end, const Duration(seconds: 100));
+      expect(chapters.last.uri, m4b);
+    });
+
+    test('arquivo inteiro → trechos converte progresso e marcadores', () async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:intro.mp3'), chapter(m4b)]),
+        ]),
+      );
+      await progress.saveProgress('dir:1', m4b, const Duration(seconds: 75));
+      await bookmarks.add('dir:1', m4b, const Duration(seconds: 30));
+      await bookmarks.add('dir:1', m4b, const Duration(seconds: 99));
+      await bookmarks.add('dir:1', 'f:intro.mp3', const Duration(seconds: 3));
+
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [
+            chapter('f:intro.mp3'),
+            part(m4b, 0, 0, 60),
+            part(m4b, 1, 60, 100),
+          ]),
+        ]),
+      );
+
+      final saved = (await progress.getProgress('dir:1'))!;
+      expect(saved.chapterId, '$m4b#1');
+      expect(saved.position, const Duration(seconds: 15));
+
+      final marks = await bookmarks.watchByBook('dir:1').first;
+      expect(
+        {for (final b in marks) (b.chapterId, b.position.inSeconds)},
+        {('$m4b#0', 30), ('$m4b#1', 39), ('f:intro.mp3', 3)},
+      );
+    });
+
+    test('trechos → arquivo inteiro volta à posição absoluta', () async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [part(m4b, 0, 0, 60), part(m4b, 1, 60, 100)]),
+        ]),
+      );
+      await progress.saveProgress(
+        'dir:1',
+        '$m4b#1',
+        const Duration(seconds: 10),
+      );
+
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter(m4b)]),
+        ]),
+      );
+
+      final saved = (await progress.getProgress('dir:1'))!;
+      expect(saved.chapterId, m4b);
+      expect(saved.position, const Duration(seconds: 70));
+    });
+
+    test('arquivo removido continua com a regra antiga', () async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:a.mp3'), chapter('f:b.mp3')]),
+        ]),
+      );
+      await progress.saveProgress(
+        'dir:1',
+        'f:b.mp3',
+        const Duration(seconds: 10),
+      );
+      await bookmarks.add('dir:1', 'f:b.mp3', const Duration(seconds: 5));
+
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:a.mp3')]),
+        ]),
+      );
+
+      final saved = (await progress.getProgress('dir:1'))!;
+      expect(saved.chapterId, 'f:a.mp3');
+      expect(saved.position, Duration.zero);
+      expect(await bookmarks.watchByBook('dir:1').first, isEmpty);
+    });
+  });
+
+  group('velocidade de reprodução', () {
+    test('livro novo começa em 1× e guarda a velocidade gravada', () async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:1')]),
+        ]),
+      );
+      expect((await library.getBook('dir:1'))!.playbackSpeed, 1);
+
+      await library.setPlaybackSpeed('dir:1', 1.5);
+      expect((await library.getBook('dir:1'))!.playbackSpeed, 1.5);
+    });
+
+    test('reimportar preserva a velocidade', () async {
+      final source = folder('tree:a', [
+        book('dir:1', [chapter('f:1')]),
+      ]);
+      await library.saveScannedSource(source);
+      await library.setPlaybackSpeed('dir:1', 1.75);
+      await library.saveScannedSource(source);
+      expect((await library.getBook('dir:1'))!.playbackSpeed, 1.75);
+    });
+
+    test('livro inexistente é ignorado', () async {
+      await library.setPlaybackSpeed('nada', 2);
+      expect(await library.getBook('nada'), isNull);
+    });
+  });
+
+  group('concluído', () {
+    setUp(() async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:1')], title: 'A'),
+          book('dir:2', [chapter('f:2')], title: 'B'),
+        ]),
+      );
+    });
+
+    test('marca com a data do relógio e desmarca', () async {
+      expect((await library.getBook('dir:1'))!.completed, isFalse);
+      await library.setCompleted('dir:1', completed: true);
+      final b = (await library.getBook('dir:1'))!;
+      expect(b.completed, isTrue);
+      expect(b.completedAt, clock.now);
+
+      await library.setCompleted('dir:1', completed: false);
+      expect((await library.getBook('dir:1'))!.completedAt, isNull);
+    });
+
+    test('ocultar concluídos filtra a biblioteca', () async {
+      await library.setCompleted('dir:1', completed: true);
+      expect(await library.watchLibrary().first, hasLength(2));
+      final visible = await library.watchLibrary(hideCompleted: true).first;
+      expect([for (final s in visible) s.book.id], ['dir:2']);
+    });
+
+    test('livro concluído sai de Continue ouvindo', () async {
+      await progress.touchLastPlayed('dir:1');
+      await progress.touchLastPlayed('dir:2');
+      await library.setCompleted('dir:1', completed: true);
+      final list = await library.watchContinueListening().first;
+      expect([for (final s in list) s.book.id], ['dir:2']);
+    });
+
+    test('reimportar preserva a marca', () async {
+      await library.setCompleted('dir:1', completed: true);
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:1')], title: 'A'),
+          book('dir:2', [chapter('f:2')], title: 'B'),
+        ]),
+      );
+      expect((await library.getBook('dir:1'))!.completedAt, clock.now);
+    });
+  });
+
   test('chapterUrisOutside lista só capítulos de outras origens', () async {
     await library.saveScannedSource(
       folder('tree:a', [

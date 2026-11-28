@@ -31,6 +31,7 @@ class FakeMetadataReader implements MetadataReader {
       albumArtist: m.albumArtist,
       trackNumber: m.trackNumber,
       duration: m.duration,
+      chapters: m.chapters,
     );
   }
 }

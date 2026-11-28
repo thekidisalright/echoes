@@ -11,6 +11,7 @@ class SettingsRepository {
 
   static const _lastPlayedBookIdKey = 'lastPlayedBookId';
   static const _librarySortKey = 'librarySort';
+  static const _hideCompletedKey = 'hideCompleted';
 
   Future<String?> getLastPlayedBookId() => _get(_lastPlayedBookIdKey);
 
@@ -28,6 +29,15 @@ class SettingsRepository {
 
   Future<void> setLibrarySort(SortOrder sort) =>
       _set(_librarySortKey, sort.name);
+
+  /// Ocultar livros concluídos na grade da biblioteca (padrão: não).
+  Stream<bool> watchHideCompleted() =>
+      _query(_hideCompletedKey)
+          .watchSingleOrNull()
+          .map((row) => row?.value == 'true');
+
+  Future<void> setHideCompleted(bool hide) =>
+      _set(_hideCompletedKey, hide ? 'true' : null);
 
   static SortOrder _parseSort(String? value) => SortOrder.values.firstWhere(
     (s) => s.name == value,

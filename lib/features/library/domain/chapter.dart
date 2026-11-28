@@ -1,4 +1,5 @@
-/// Capítulo de um livro. Na v1, um arquivo de áudio é um capítulo.
+/// Capítulo de um livro: um arquivo de áudio ou, em arquivos com capítulos
+/// internos, um trecho dele (id `<uri>#<índice>`).
 class Chapter {
   const Chapter({
     required this.id,
@@ -20,7 +21,8 @@ class Chapter {
   final int? trackNumber;
   final Duration? duration;
 
-  /// Reservados para capítulos internos de M4B (Fase 7).
+  /// Trecho do arquivo em capítulos internos (ex.: M4B); nulos quando o
+  /// capítulo é o arquivo inteiro.
   final Duration? start;
   final Duration? end;
 }

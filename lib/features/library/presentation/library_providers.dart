@@ -31,13 +31,15 @@ class LibrarySearch extends Notifier<String> {
   void set(String query) => state = query;
 }
 
-/// Grade da biblioteca, filtrada pela busca e na ordem salva.
+/// Grade da biblioteca, filtrada pela busca e pelo "Ocultar concluídos",
+/// na ordem salva.
 final libraryBooksProvider = StreamProvider<List<BookSummary>>((ref) {
   final query = ref.watch(librarySearchProvider);
   final sort = ref.watch(librarySortProvider).value ?? SortOrder.recent;
+  final hideCompleted = ref.watch(hideCompletedProvider).value ?? false;
   return ref
       .watch(libraryRepositoryProvider)
-      .watchLibrary(query: query, sort: sort);
+      .watchLibrary(query: query, sort: sort, hideCompleted: hideCompleted);
 });
 
 /// "Continue ouvindo": até 3 livros tocados recentemente.
