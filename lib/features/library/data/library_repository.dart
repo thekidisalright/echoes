@@ -224,6 +224,17 @@ class LibraryRepository {
     );
   }
 
+  /// Marca ou desmarca o livro como concluído. Livro inexistente é
+  /// ignorado.
+  Future<void> setCompleted(String bookId, {required bool completed}) =>
+      (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
+        BooksCompanion(
+          completedAt: Value(
+            completed ? _clock().millisecondsSinceEpoch : null,
+          ),
+        ),
+      );
+
   /// Volta a exibir os dados da importação.
   Future<void> resetBookDetails(String bookId) =>
       (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
@@ -234,22 +245,25 @@ class LibraryRepository {
         ),
       );
 
-  /// Grade da biblioteca, filtrada por título/autor exibidos.
+  /// Grade da biblioteca, filtrada por título/autor exibidos e, com
+  /// [hideCompleted], sem os livros concluídos.
   Stream<List<BookSummary>> watchLibrary({
     String query = '',
     SortOrder sort = SortOrder.recent,
+    bool hideCompleted = false,
   }) {
     final needle = query.trim().toLowerCase();
     return _watchSummaries().map((summaries) {
-      final visible = needle.isEmpty
-          ? summaries
-          : summaries
-                .where(
-                  (s) => '${s.book.title} ${s.book.author}'
-                      .toLowerCase()
-                      .contains(needle),
-                )
-                .toList();
+      final visible = summaries
+          .where((s) => !hideCompleted || !s.book.completed)
+          .where(
+            (s) =>
+                needle.isEmpty ||
+                '${s.book.title} ${s.book.author}'.toLowerCase().contains(
+                  needle,
+                ),
+          )
+          .toList();
       return visible..sort(switch (sort) {
         SortOrder.recent => _compareRecent,
         SortOrder.title => _compareTitle,
@@ -257,9 +271,9 @@ class LibraryRepository {
     });
   }
 
-  /// Até 3 livros já tocados, mais recentes primeiro.
+  /// Até 3 livros já tocados e não concluídos, mais recentes primeiro.
   Stream<List<BookSummary>> watchContinueListening() => _watchSummaries(
-    where: 'WHERE b.last_played_at IS NOT NULL',
+    where: 'WHERE b.last_played_at IS NOT NULL AND b.completed_at IS NULL',
     orderBy: 'ORDER BY b.last_played_at DESC LIMIT 3',
   );
 
@@ -431,6 +445,9 @@ class LibraryRepository {
         : DateTime.fromMillisecondsSinceEpoch(row.lastPlayedAt!),
     createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
     playbackSpeed: row.playbackSpeed,
+    completedAt: row.completedAt == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(row.completedAt!),
   );
 
   static Chapter _toChapter(ChapterRow row) => Chapter(

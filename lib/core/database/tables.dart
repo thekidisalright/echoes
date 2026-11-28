@@ -43,6 +43,10 @@ class Books extends Table {
   /// Velocidade de reprodução do livro (schema v2).
   RealColumn get playbackSpeed => real().withDefault(const Constant(1.0))();
 
+  /// Quando o livro foi marcado como concluído (epoch ms); nulo se não foi
+  /// (schema v3).
+  IntColumn get completedAt => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

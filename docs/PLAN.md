@@ -152,7 +152,7 @@ Seguir `docs/FEATURES.md` e `docs/UI.md` à risca. Ordem:
 
 - [x] Velocidade de reprodução por livro (adicionar coluna `playbackSpeed` em `books` → migração para `schemaVersion = 2`).
 - [x] Capítulos internos de M4B (usar `startMs`/`endMs`; o handler recorta a fonte por capítulo).
-- [ ] Marcar como concluído e filtro de concluídos.
+- [x] Marcar como concluído e filtro de concluídos (coluna `completedAt` em `books` → `schemaVersion = 3`).
 
 ---
 
@@ -222,3 +222,6 @@ Anote aqui toda decisão tomada durante a implementação que mude ou detalhe es
 | 2026-11-28 | 7 | Ao reimportar, progresso e marcadores de um capítulo que some são levados ao capítulo do mesmo arquivo que contém o mesmo instante (`InternalChapters.relocate`), antes de apagar os capítulos antigos | Escolha do usuário: não perder a posição em livros já importados como arquivo único |
 | 2026-11-28 | 7 | `MediaItem.id` passou a ser o id do capítulo; URI e trecho vão em `extras` e o handler usa `ClippingAudioSource` | Capítulos internos dividem o mesmo URI; a posição continua relativa ao capítulo, então progresso e marcadores não mudam de formato |
 | 2026-11-28 | 7 | Reescanear a origem do livro carregado: `PlaybackController.beginRescan` grava o progresso e suspende as gravações; `endRescan` leva a posição atual ao capítulo equivalente, grava e recarrega o livro (tocando se tocava); com capítulos iguais só atualiza os textos | Visto no aparelho: o player seguia com o capítulo antigo (o arquivo inteiro) e, ao trocar de livro, o `flush` gravava esse capítulo por cima do progresso convertido; ao reabrir, o capítulo não existia e o livro voltava ao capítulo 1, posição 0 |
+| 2026-11-28 | 7 | Concluído em `books.completedAt` (v3); marca automática quando o último capítulo termina **tocando** (`ProcessingState.completed` no estado do controller); tocar um livro concluído parado no fim recomeça do capítulo 1, posição 0, e desmarca; concluídos saem de "Continue ouvindo" | Proposta aceita pelo usuário; a data permite ordenar ou exibir depois sem nova migração |
+| 2026-11-28 | 7 | Toque longo na grade abre a folha "Opções do audiobook" (editar, restaurar, marcar como concluído), no lugar do diálogo de edição direto; sem "Excluir livro" | Inspirada no app que o usuário usa; muda FEATURES §2 (aprovado) |
+| 2026-11-28 | 7 | Chips da biblioteca descem para uma linha abaixo do título "Biblioteca" (`Wrap`), com "Ocultar concluídos" ao lado de "Recentes" / "Título"; chip extraído para `LibraryChip` | Título e três chips não cabem numa linha de 353 px úteis (aparelho de 393 px) |

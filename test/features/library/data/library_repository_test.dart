@@ -552,6 +552,54 @@ void main() {
     });
   });
 
+  group('concluído', () {
+    setUp(() async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:1')], title: 'A'),
+          book('dir:2', [chapter('f:2')], title: 'B'),
+        ]),
+      );
+    });
+
+    test('marca com a data do relógio e desmarca', () async {
+      expect((await library.getBook('dir:1'))!.completed, isFalse);
+      await library.setCompleted('dir:1', completed: true);
+      final b = (await library.getBook('dir:1'))!;
+      expect(b.completed, isTrue);
+      expect(b.completedAt, clock.now);
+
+      await library.setCompleted('dir:1', completed: false);
+      expect((await library.getBook('dir:1'))!.completedAt, isNull);
+    });
+
+    test('ocultar concluídos filtra a biblioteca', () async {
+      await library.setCompleted('dir:1', completed: true);
+      expect(await library.watchLibrary().first, hasLength(2));
+      final visible = await library.watchLibrary(hideCompleted: true).first;
+      expect([for (final s in visible) s.book.id], ['dir:2']);
+    });
+
+    test('livro concluído sai de Continue ouvindo', () async {
+      await progress.touchLastPlayed('dir:1');
+      await progress.touchLastPlayed('dir:2');
+      await library.setCompleted('dir:1', completed: true);
+      final list = await library.watchContinueListening().first;
+      expect([for (final s in list) s.book.id], ['dir:2']);
+    });
+
+    test('reimportar preserva a marca', () async {
+      await library.setCompleted('dir:1', completed: true);
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:1')], title: 'A'),
+          book('dir:2', [chapter('f:2')], title: 'B'),
+        ]),
+      );
+      expect((await library.getBook('dir:1'))!.completedAt, clock.now);
+    });
+  });
+
   test('chapterUrisOutside lista só capítulos de outras origens', () async {
     await library.saveScannedSource(
       folder('tree:a', [

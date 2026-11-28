@@ -32,6 +32,17 @@ class BookGridItem extends StatefulWidget {
     return itemWidth / (itemWidth * 4 / 3 + textHeight);
   }
 
+  /// "N capítulos · duração", ou o aviso de pasta indisponível.
+  static String detailOf(BookSummary summary) {
+    if (!summary.sourceAvailable) return AppStrings.sourceUnavailable;
+    final book = summary.book;
+    final total = book.totalDuration;
+    return [
+      AppStrings.chapterCount(book.chapterCount),
+      if (total != null && total > Duration.zero) formatBookDuration(total),
+    ].join(' · ');
+  }
+
   @override
   State<BookGridItem> createState() => _BookGridItemState();
 }
@@ -48,19 +59,16 @@ class _BookGridItemState extends State<BookGridItem> {
     final book = widget.summary.book;
     final title = book.title.isEmpty ? AppStrings.untitled : book.title;
     final author = book.author.isEmpty ? AppStrings.unknownAuthor : book.author;
-    final total = book.totalDuration;
-    final detail = !widget.summary.sourceAvailable
-        ? AppStrings.sourceUnavailable
-        : [
-            AppStrings.chapterCount(book.chapterCount),
-            if (total != null && total > Duration.zero)
-              formatBookDuration(total),
-          ].join(' · ');
+    final detail = book.completed && widget.summary.sourceAvailable
+        ? '${AppStrings.completed} · ${BookGridItem.detailOf(widget.summary)}'
+        : BookGridItem.detailOf(widget.summary);
 
     return Semantics(
       button: true,
-      label: AppStrings.listenTo(title),
-      onLongPressHint: AppStrings.editBook,
+      label: AppStrings.listenTo(
+        book.completed ? AppStrings.completedBook(title) : title,
+      ),
+      onLongPressHint: AppStrings.bookOptions,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -77,11 +85,22 @@ class _BookGridItemState extends State<BookGridItem> {
             children: [
               AspectRatio(
                 aspectRatio: 3 / 4,
-                child: BookCover(
-                  path: book.coverPath,
-                  placeholderIcon: Ionicons.bookOutline,
-                  radius: AppRadii.cover,
-                  maxPixelRatio: BookGridItem.coverPixelRatio,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    BookCover(
+                      path: book.coverPath,
+                      placeholderIcon: Ionicons.bookOutline,
+                      radius: AppRadii.cover,
+                      maxPixelRatio: BookGridItem.coverPixelRatio,
+                    ),
+                    if (book.completed)
+                      const Positioned(
+                        top: AppSpacing.sm,
+                        right: AppSpacing.sm,
+                        child: _CompletedBadge(),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -111,6 +130,29 @@ class _BookGridItemState extends State<BookGridItem> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Selo dourado com check sobre a capa de um livro concluído.
+class _CompletedBadge extends StatelessWidget {
+  const _CompletedBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.accentFill,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox.square(
+        dimension: AppSpacing.badge,
+        child: Icon(
+          Ionicons.checkmark,
+          size: AppSpacing.badgeIcon,
+          color: AppColors.onAccent,
         ),
       ),
     );

@@ -18,6 +18,7 @@ class Book {
     this.totalDuration,
     this.lastPlayedAt,
     this.playbackSpeed = 1,
+    this.completedAt,
   });
 
   final String id;
@@ -35,6 +36,11 @@ class Book {
 
   /// Velocidade de reprodução salva para este livro (1 = normal).
   final double playbackSpeed;
+
+  /// Quando foi marcado como concluído; nulo se não foi.
+  final DateTime? completedAt;
+
+  bool get completed => completedAt != null;
 
   String get title => customTitle ?? scannedTitle;
   String get author => customAuthor ?? scannedAuthor;

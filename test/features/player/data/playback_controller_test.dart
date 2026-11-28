@@ -215,6 +215,49 @@ void main() {
     expect((await current()).book?.title, 'Fogo e Sangue');
   });
 
+  group('concluído', () {
+    test('fim do último capítulo tocando marca o livro', () async {
+      player.processing.add(ProcessingState.completed);
+      await pumpEventQueue();
+      expect((await library.getBook('dir:fogo'))!.completed, isTrue);
+    });
+
+    test('fim sem estar tocando não marca', () async {
+      await player.pause();
+      await pumpEventQueue();
+      player.processing.add(ProcessingState.completed);
+      await pumpEventQueue();
+      expect((await library.getBook('dir:fogo'))!.completed, isFalse);
+    });
+
+    test('tocar um livro concluído parado no fim recomeça do início e '
+        'desmarca', () async {
+      player.processing.add(ProcessingState.completed);
+      await pumpEventQueue();
+      await player.pause();
+      expect((await library.getBook('dir:fogo'))!.completed, isTrue);
+
+      await controller.play();
+      await pumpEventQueue();
+      expect(player.currentIndex, 0);
+      expect(player.position, Duration.zero);
+      expect(player.playing, isTrue);
+      expect((await library.getBook('dir:fogo'))!.completed, isFalse);
+    });
+
+    test(
+      'marcado à mão no meio do livro: tocar continua de onde está',
+      () async {
+        await player.pause();
+        await library.setCompleted('dir:fogo', completed: true);
+        await controller.play();
+        await pumpEventQueue();
+        expect(player.position, const Duration(seconds: 70));
+        expect((await library.getBook('dir:fogo'))!.completed, isTrue);
+      },
+    );
+  });
+
   test('livro removido na importação é descarregado', () async {
     await bookmarks.add('dir:fogo', m4b, Duration.zero);
     await controller.beginRescan('tree:a');

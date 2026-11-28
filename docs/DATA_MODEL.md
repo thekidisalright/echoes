@@ -3,12 +3,13 @@
 Banco SQLite via **drift**, arquivo `echoes.sqlite` no diretório de suporte do app.
 Schema começa na **versão 1** (sem migração da versão React Native). Toda mudança futura incrementa `schemaVersion` e ganha um passo de migração no drift.
 
-**Versão atual: 2.** Cada versão tem o schema salvo em `drift_schemas/drift_schema_vN.json` (`dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/`, rodado **antes** de mudar as tabelas para a versão antiga e depois para a nova). Os auxiliares gerados em `test/core/database/generated/` (`dart run drift_dev schema generate drift_schemas/ test/core/database/generated/`) permitem testar cada migração contra um banco real da versão anterior (`test/core/database/migration_test.dart`).
+**Versão atual: 3.** Cada versão tem o schema salvo em `drift_schemas/drift_schema_vN.json` (`dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/`, rodado **antes** de mudar as tabelas para a versão antiga e depois para a nova). Os auxiliares gerados em `test/core/database/generated/` (`dart run drift_dev schema generate drift_schemas/ test/core/database/generated/`) permitem testar cada migração contra um banco real da versão anterior (`test/core/database/migration_test.dart`).
 
 | Versão | Mudança |
 |---|---|
 | 1 | Schema inicial |
 | 2 | `books.playbackSpeed` (Fase 7) |
+| 3 | `books.completedAt` (Fase 7) |
 
 ## Convenções
 
@@ -45,6 +46,7 @@ Schema começa na **versão 1** (sem migração da versão React Native). Toda m
 | `lastPlayedAt` | INT NULL | |
 | `createdAt` | INT | |
 | `playbackSpeed` | REAL, padrão 1.0 | velocidade de reprodução do livro (v2); a UI oferece 0,8× a 2× |
+| `completedAt` | INT NULL | quando o livro foi marcado como concluído (v3); nulo = não concluído |
 
 Valor exibido = `custom* ?? scanned*`. Isso substitui o antigo `coverCustomized` + `*Override`.
 
@@ -85,12 +87,13 @@ Valor exibido = `custom* ?? scanned*`. Isso substitui o antigo `coverCustomized`
 |---|---|
 | `lastPlayedBookId` | id do último livro aberto |
 | `librarySort` | `recent` \| `title` |
+| `hideCompleted` | `true` (ausente = desligado) |
 
 ## Regras de persistência
 
 ### Reimportar uma origem (`saveScannedSource`) — numa única transação
 1. Upsert em `sources`.
-2. Para cada livro escaneado: upsert atualizando **apenas** campos `scanned*`, `totalDurationMs`, `chapterCount`. Campos `custom*`, `lastPlayedAt`, `createdAt` e `playbackSpeed` são preservados.
+2. Para cada livro escaneado: upsert atualizando **apenas** campos `scanned*`, `totalDurationMs`, `chapterCount`. Campos `custom*`, `lastPlayedAt`, `createdAt`, `playbackSpeed` e `completedAt` são preservados.
 3. Para cada livro, **antes** de apagar capítulos: progresso e marcadores que apontam para um capítulo que vai sumir, mas cujo arquivo (`uri`) continua no livro, são levados ao capítulo novo do mesmo arquivo que contém o mesmo instante absoluto (`startMs` antigo + posição), com a posição relativa a ele. Cobre o M4B que passa a ter capítulos internos e o caminho inverso.
 4. Para cada livro: upsert dos capítulos; apaga capítulos daquele livro que não vieram no scan.
 5. Apaga livros da origem que não vieram no scan (cascade leva capítulos, progresso e marcadores).
@@ -106,8 +109,8 @@ Ao importar, URIs de arquivos que já pertencem a **outra** origem são ignorada
 
 | Consulta | Usada em | Forma |
 |---|---|---|
-| `watchLibrary(query, sort)` | Grade da biblioteca | `books` + `progress` + `sources.available`, **sem** capítulos |
-| `watchContinueListening()` | "Continue ouvindo" | top 3 por `lastPlayedAt` não nulo, com progresso + soma das durações dos capítulos anteriores ao atual (para a barra) |
+| `watchLibrary(query, sort, hideCompleted)` | Grade da biblioteca | `books` + `progress` + `sources.available`, **sem** capítulos |
+| `watchContinueListening()` | "Continue ouvindo" | top 3 por `lastPlayedAt` não nulo e `completedAt` nulo, com progresso + soma das durações dos capítulos anteriores ao atual (para a barra) |
 | `watchSources()` | Gerenciar biblioteca | `sources` + contagem de livros |
 | `chaptersOf(bookId)` | Player, capítulos | lista ordenada |
 | `watchBookmarks(bookId)` | Capítulos/marcadores | mais recentes primeiro |

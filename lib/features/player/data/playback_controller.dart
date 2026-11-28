@@ -48,6 +48,7 @@ class PlaybackController {
             .cast<PlaybackSnapshot>()
             .listen(_saver.onSnapshot);
     _handler.onBeforeStop = _saver.flush;
+    _completion = _state.listen(_onState);
   }
 
   final EchoesAudioHandler _handler;
@@ -59,6 +60,10 @@ class PlaybackController {
   final _book = BehaviorSubject<_LoadedBook?>.seeded(null);
   late final ValueStream<PlayerState> _state;
   late final StreamSubscription<PlaybackSnapshot> _snapshots;
+  late final StreamSubscription<PlayerState> _completion;
+
+  /// Estado anterior, para perceber o fim do livro enquanto tocava.
+  PlayerState _previous = PlayerState.empty;
 
   /// Verdadeiro enquanto um livro novo carrega: os eventos do player ainda
   /// misturam o livro anterior com o novo e não podem ser salvos.
@@ -238,9 +243,38 @@ class PlaybackController {
     await _handler.unload();
   }
 
+  /// Toca. Um livro concluído parado no fim recomeça do primeiro capítulo
+  /// e deixa de estar concluído.
   Future<void> play() async {
-    if (currentBookId == null) return;
+    final bookId = currentBookId;
+    if (bookId == null) return;
+    if (_atEnd() && ((await _library.getBook(bookId))?.completed ?? false)) {
+      await _library.setCompleted(bookId, completed: false);
+      await _handler.skipToQueueItem(0);
+    }
     await _handler.play();
+  }
+
+  /// No fim do último capítulo (terminou ou a menos de 1 s do fim).
+  bool _atEnd() {
+    final state = _state.value;
+    if (!state.hasBook || !state.isLastChapter) return false;
+    if (state.completed) return true;
+    final duration = state.duration;
+    return duration != null &&
+        _handler.position >= duration - const Duration(seconds: 1);
+  }
+
+  /// Marca o livro como concluído quando o último capítulo termina
+  /// enquanto tocava. Abrir um livro já parado no fim não marca de novo.
+  void _onState(PlayerState state) {
+    final previous = _previous;
+    _previous = state;
+    final book = state.book;
+    if (book == null || previous.book?.id != book.id) return;
+    if (state.completed && !previous.completed && previous.playing) {
+      unawaited(_library.setCompleted(book.id, completed: true));
+    }
   }
 
   Future<void> pause() => _handler.pause();
@@ -287,6 +321,7 @@ class PlaybackController {
   Future<void> saveNow() => _saver.flush();
 
   Future<void> dispose() async {
+    await _completion.cancel();
     await _snapshots.cancel();
     await _book.close();
   }

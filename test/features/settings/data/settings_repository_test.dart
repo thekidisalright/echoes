@@ -37,6 +37,18 @@ void main() {
     expect(await settings.getLibrarySort(), SortOrder.title);
   });
 
+  test('ocultar concluídos começa desligado e é observável', () async {
+    final expectation = expectLater(
+      settings.watchHideCompleted(),
+      emitsInOrder([false, true, false]),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await settings.setHideCompleted(true);
+    await Future<void>.delayed(Duration.zero);
+    await settings.setHideCompleted(false);
+    await expectation;
+  });
+
   test('valor desconhecido no banco vira "recentes"', () async {
     await db
         .into(db.settingsEntries)

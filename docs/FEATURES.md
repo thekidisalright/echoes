@@ -51,13 +51,13 @@ Textos entre aspas são os textos de UI exatos (vão para `lib/app/strings.dart`
 
 - Cabeçalho: "Echoes" (Cormorant 700, grande) + dois botões quadrados com ícone: Gerenciar biblioteca (`library-outline`) e Configurações (`settings-outline`).
 - Banner de importação (mesmo da tela de gerenciar) quando houver importação em andamento.
-- **"Continue ouvindo"**: até 3 livros com `lastPlayedAt`, mais recentes primeiro. Cada item: capa 64px, título, autor ("Autor desconhecido"), barra de progresso do livro inteiro e, à direita, ícone `equalizer` dourado se for o livro tocando agora, senão ícone de relógio. Toque → abre o livro e vai para o Player.
+- **"Continue ouvindo"**: até 3 livros com `lastPlayedAt` e **não concluídos**, mais recentes primeiro. Cada item: capa 64px, título, autor ("Autor desconhecido"), barra de progresso do livro inteiro e, à direita, ícone `equalizer` dourado se for o livro tocando agora, senão ícone de relógio. Toque → abre o livro e vai para o Player.
   - Progresso = (soma das durações dos capítulos anteriores + posição) / duração total. Sem durações → índice do capítulo / quantidade de capítulos.
 - Campo de busca: "Buscar título ou autor", filtra por título + autor.
-- Título "Biblioteca" + chips de ordenação "Recentes" / "Título" (salvo em settings).
-- **Grade:** 2 colunas (largura ≤ 620), 4 (≤ 900), 5 (> 900). Item: capa 3:4 com cantos 12, título (1 linha, "Sem título"), autor (1 linha), linha de detalhe: "{n} capítulos · 5h 03m" ou "Pasta indisponível".
+- Título "Biblioteca" e, abaixo, chips de ordenação "Recentes" / "Título" e o filtro "Ocultar concluídos" (os três salvos em settings; a linha quebra se faltar espaço).
+- **Grade:** 2 colunas (largura ≤ 620), 4 (≤ 900), 5 (> 900). Item: capa 3:4 com cantos 12, título (1 linha, "Sem título"), autor (1 linha), linha de detalhe: "{n} capítulos · 5h 03m" ou "Pasta indisponível". Livro concluído: selo dourado com check no canto da capa e "Concluído · " no início do detalhe.
   - Toque → abre o livro e vai para o Player. Se a origem estiver indisponível → leva para Gerenciar biblioteca com uma mensagem para atualizar a pasta **(novo — antes abria o seletor direto)**.
-  - Toque longo → diálogo de edição.
+  - Toque longo → folha "Opções do audiobook" (§2.2).
 - Estado vazio: ícone `headset-outline`; "Nenhum audiobook" + texto orientando a adicionar uma pasta, com botão que leva a Gerenciar biblioteca. Com busca sem resultado: "Nenhum resultado".
 - MiniPlayer fixo no rodapé quando houver livro carregado; conteúdo ganha padding inferior para não ficar escondido.
 
@@ -65,6 +65,13 @@ Textos entre aspas são os textos de UI exatos (vão para `lib/app/strings.dart`
 - "Editar audiobook"; capa 112×144 clicável com faixa "Alterar capa"; campos "Título" e "Autor"; "Cancelar" / "Salvar" (dourado, com spinner).
 - Salvar desabilitado com título vazio.
 - **(novo)** Opção "Restaurar dados originais" que limpa os campos `custom*`.
+
+### 2.2 Opções do audiobook (folha, Fase 7)
+- Cabeçalho: capa pequena, título e "{n} capítulos · duração", com botão redondo "Fechar".
+- Bloco 1: "Editar audiobook" (abre o diálogo §2.1) e "Restaurar dados originais" (só com dados editados).
+- Bloco 2: "Marcar como concluído" ou "Marcar como não concluído".
+- **Concluído automático:** quando o último capítulo termina tocando, o livro é marcado como concluído.
+- Tocar um livro concluído que está parado no fim recomeça do capítulo 1, posição 0, e tira a marca. Marcado à mão no meio do livro, tocar continua de onde está.
 
 ---
 
@@ -147,4 +154,4 @@ Folha inferior "Velocidade" — "Fica salva para este livro.": 0,8×, 1×, 1,25�
 
 1. Velocidade de reprodução (0,8× a 2,0×), salva por livro. **Feito: ver §3.2.**
 2. Capítulos internos de arquivos M4B (um arquivo → vários capítulos via `startMs`/`endMs`). **Feito: ver §1.3.**
-3. Marcar livro como concluído / filtrar concluídos.
+3. Marcar livro como concluído / filtrar concluídos. **Feito: ver §2 e §2.2.**

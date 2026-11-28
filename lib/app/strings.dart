@@ -77,6 +77,15 @@ abstract final class AppStrings {
   static const openBookError = 'Não foi possível abrir este audiobook.';
   static const nowPlaying = 'Tocando agora';
   static const recentlyPlayed = 'Ouvido recentemente';
+  static const hideCompleted = 'Ocultar concluídos';
+  static const completed = 'Concluído';
+  static String completedBook(String title) => '$title, concluído';
+
+  // 2.2 Opções do audiobook (toque longo)
+  static const bookOptions = 'Opções do audiobook';
+  static const markCompleted = 'Marcar como concluído';
+  static const markNotCompleted = 'Marcar como não concluído';
+  static const close = 'Fechar';
 
   // 2.1 Editar audiobook
   static const editBook = 'Editar audiobook';

@@ -13,6 +13,11 @@ final librarySortProvider = StreamProvider<SortOrder>(
   (ref) => ref.watch(settingsRepositoryProvider).watchLibrarySort(),
 );
 
+/// Se a grade da biblioteca oculta os livros concluídos.
+final hideCompletedProvider = StreamProvider<bool>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchHideCompleted(),
+);
+
 /// Versão do app para a seção "Sobre".
 final appVersionProvider = FutureProvider<String>(
   (ref) => ref.watch(appInfoProvider).version(),
