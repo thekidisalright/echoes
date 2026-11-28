@@ -5,8 +5,9 @@ Instruções para o Claude Code trabalhar neste repositório.
 ## Contexto
 
 Echoes é um player de audiobooks pessoal, **apenas Android**, para arquivos locais.
-O app foi recriado do zero em Flutter (branch `flutter-rewrite`, levada à `main`) a partir do app que existia em React Native/Expo. O código antigo está preservado na tag `rn-legacy`.
-Não há migração de dados: o app novo começa com a biblioteca vazia.
+O app foi recriado do zero em Flutter a partir do app que existia em React Native/Expo (código antigo preservado na tag `rn-legacy`). A reescrita está na `main` e publicada no GitHub Releases (1.0.0 e 1.1.0).
+Não há migração de dados do app antigo: o app novo começou com a biblioteca vazia.
+As fases da reescrita (0–7) estão concluídas e arquivadas em `docs/archive/PLAN-v1.md`, só para consulta histórica. O trabalho atual é o roadmap "Evolução (v2)" de `docs/PLAN.md`.
 
 Antes de qualquer trabalho, leia nesta ordem:
 1. `docs/PLAN.md` — o que fazer e em que ordem
