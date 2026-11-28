@@ -424,6 +424,35 @@ void main() {
     });
   });
 
+  group('velocidade de reprodução', () {
+    test('livro novo começa em 1× e guarda a velocidade gravada', () async {
+      await library.saveScannedSource(
+        folder('tree:a', [
+          book('dir:1', [chapter('f:1')]),
+        ]),
+      );
+      expect((await library.getBook('dir:1'))!.playbackSpeed, 1);
+
+      await library.setPlaybackSpeed('dir:1', 1.5);
+      expect((await library.getBook('dir:1'))!.playbackSpeed, 1.5);
+    });
+
+    test('reimportar preserva a velocidade', () async {
+      final source = folder('tree:a', [
+        book('dir:1', [chapter('f:1')]),
+      ]);
+      await library.saveScannedSource(source);
+      await library.setPlaybackSpeed('dir:1', 1.75);
+      await library.saveScannedSource(source);
+      expect((await library.getBook('dir:1'))!.playbackSpeed, 1.75);
+    });
+
+    test('livro inexistente é ignorado', () async {
+      await library.setPlaybackSpeed('nada', 2);
+      expect(await library.getBook('nada'), isNull);
+    });
+  });
+
   test('chapterUrisOutside lista só capítulos de outras origens', () async {
     await library.saveScannedSource(
       folder('tree:a', [

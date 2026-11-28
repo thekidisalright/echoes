@@ -121,6 +121,12 @@ class LibraryRepository {
     SourcesCompanion(available: Value(available)),
   );
 
+  /// Grava a velocidade de reprodução do livro. Livro inexistente é ignorado.
+  Future<void> setPlaybackSpeed(String bookId, double speed) =>
+      (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
+        BooksCompanion(playbackSpeed: Value(speed)),
+      );
+
   /// Grava a edição do usuário. [coverPath] nulo mantém a capa atual.
   Future<void> updateBookDetails(
     String bookId, {
@@ -349,6 +355,7 @@ class LibraryRepository {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(row.lastPlayedAt!),
     createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
+    playbackSpeed: row.playbackSpeed,
   );
 
   static Chapter _toChapter(ChapterRow row) => Chapter(

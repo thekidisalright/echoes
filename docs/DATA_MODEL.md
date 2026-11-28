@@ -3,6 +3,13 @@
 Banco SQLite via **drift**, arquivo `echoes.sqlite` no diretório de suporte do app.
 Schema começa na **versão 1** (sem migração da versão React Native). Toda mudança futura incrementa `schemaVersion` e ganha um passo de migração no drift.
 
+**Versão atual: 2.** Cada versão tem o schema salvo em `drift_schemas/drift_schema_vN.json` (`dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/`, rodado **antes** de mudar as tabelas para a versão antiga e depois para a nova). Os auxiliares gerados em `test/core/database/generated/` (`dart run drift_dev schema generate drift_schemas/ test/core/database/generated/`) permitem testar cada migração contra um banco real da versão anterior (`test/core/database/migration_test.dart`).
+
+| Versão | Mudança |
+|---|---|
+| 1 | Schema inicial |
+| 2 | `books.playbackSpeed` (Fase 7) |
+
 ## Convenções
 
 - Tempos: `int` em **milissegundos** (`durationMs`, `positionMs`) e timestamps em **epoch ms** (`createdAt`, `lastPlayedAt`).
@@ -37,6 +44,7 @@ Schema começa na **versão 1** (sem migração da versão React Native). Toda m
 | `chapterCount` | INT | denormalizado para a grade não precisar de JOIN em capítulos |
 | `lastPlayedAt` | INT NULL | |
 | `createdAt` | INT | |
+| `playbackSpeed` | REAL, padrão 1.0 | velocidade de reprodução do livro (v2); a UI oferece 0,8× a 2× |
 
 Valor exibido = `custom* ?? scanned*`. Isso substitui o antigo `coverCustomized` + `*Override`.
 
@@ -82,7 +90,7 @@ Valor exibido = `custom* ?? scanned*`. Isso substitui o antigo `coverCustomized`
 
 ### Reimportar uma origem (`saveScannedSource`) — numa única transação
 1. Upsert em `sources`.
-2. Para cada livro escaneado: upsert atualizando **apenas** campos `scanned*`, `totalDurationMs`, `chapterCount`. Campos `custom*`, `lastPlayedAt` e `createdAt` são preservados.
+2. Para cada livro escaneado: upsert atualizando **apenas** campos `scanned*`, `totalDurationMs`, `chapterCount`. Campos `custom*`, `lastPlayedAt`, `createdAt` e `playbackSpeed` são preservados.
 3. Para cada livro: upsert dos capítulos; apaga capítulos daquele livro que não vieram no scan.
 4. Apaga livros da origem que não vieram no scan (cascade leva capítulos, progresso e marcadores).
 5. Se o `progress.chapterId` de um livro não existe mais, reposiciona no primeiro capítulo, posição 0.

@@ -17,6 +17,7 @@ class Book {
     this.customCoverPath,
     this.totalDuration,
     this.lastPlayedAt,
+    this.playbackSpeed = 1,
   });
 
   final String id;
@@ -31,6 +32,9 @@ class Book {
   final int chapterCount;
   final DateTime? lastPlayedAt;
   final DateTime createdAt;
+
+  /// Velocidade de reprodução salva para este livro (1 = normal).
+  final double playbackSpeed;
 
   String get title => customTitle ?? scannedTitle;
   String get author => customAuthor ?? scannedAuthor;

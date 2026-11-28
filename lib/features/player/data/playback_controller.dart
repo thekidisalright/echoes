@@ -8,6 +8,7 @@ import '../../library/data/library_repository.dart';
 import '../../library/domain/book.dart';
 import '../../library/domain/chapter.dart';
 import '../../settings/data/settings_repository.dart';
+import '../domain/playback_speed.dart';
 import '../domain/player_state.dart';
 import 'echoes_audio_handler.dart';
 import 'progress_repository.dart';
@@ -24,12 +25,13 @@ class PlaybackController {
     required this._settings,
     required this._saver,
   }) {
-    _state = Rx.combineLatest5(
+    _state = Rx.combineLatest6(
       _book,
       _handler.currentIndexStream,
       _handler.playingStream,
       _handler.processingStateStream,
       _handler.durationStream,
+      _handler.speedStream,
       _buildState,
     ).where((_) => !_loading).shareValueSeeded(PlayerState.empty);
 
@@ -96,6 +98,7 @@ class PlaybackController {
         [for (final c in chapters) _mediaItem(book, c)],
         index: index,
         position: position,
+        speed: PlaybackSpeed.clamp(book.playbackSpeed),
       );
       _loading = false;
       _book.add(_LoadedBook(book, chapters));
@@ -153,6 +156,15 @@ class PlaybackController {
 
   Future<void> seek(Duration position) => _handler.seek(position);
 
+  /// Muda a velocidade do livro atual e a grava para as próximas aberturas.
+  Future<void> setSpeed(double speed) async {
+    final bookId = currentBookId;
+    if (bookId == null) return;
+    final value = PlaybackSpeed.clamp(speed);
+    await _handler.setSpeed(value);
+    await _library.setPlaybackSpeed(bookId, value);
+  }
+
   Future<void> rewind() => _handler.rewind();
 
   Future<void> fastForward() => _handler.fastForward();
@@ -201,6 +213,7 @@ class PlaybackController {
     bool playing,
     ProcessingState processing,
     Duration? duration,
+    double speed,
   ) {
     if (loaded == null) return PlayerState.empty;
     final i = (index ?? 0).clamp(0, loaded.chapters.length - 1);
@@ -214,6 +227,7 @@ class PlaybackController {
           processing == ProcessingState.loading ||
           processing == ProcessingState.buffering,
       completed: processing == ProcessingState.completed,
+      speed: speed,
     );
   }
 

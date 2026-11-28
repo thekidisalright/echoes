@@ -40,6 +40,9 @@ class Books extends Table {
   IntColumn get lastPlayedAt => integer().nullable()();
   IntColumn get createdAt => integer()();
 
+  /// Velocidade de reprodução do livro (schema v2).
+  RealColumn get playbackSpeed => real().withDefault(const Constant(1.0))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

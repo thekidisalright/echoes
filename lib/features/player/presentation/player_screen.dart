@@ -11,14 +11,17 @@ import '../../../app/strings.dart';
 import '../../../app/theme/colors.dart';
 import '../../../app/theme/spacing.dart';
 import '../../../app/theme/typography.dart';
+import '../../../core/utils/speed_format.dart';
 import '../../bookmarks/presentation/bookmark_providers.dart';
 import '../../library/presentation/widgets/book_cover.dart';
 import '../../sleep_timer/domain/sleep_timer_state.dart';
 import '../../sleep_timer/presentation/sleep_timer_providers.dart';
 import '../../sleep_timer/presentation/sleep_timer_sheet.dart';
 import '../data/playback_controller.dart';
+import '../domain/playback_speed.dart';
 import '../domain/player_state.dart';
 import 'player_providers.dart';
+import 'widgets/playback_speed_sheet.dart';
 import 'widgets/player_controls.dart';
 import 'widgets/seek_bar.dart';
 
@@ -215,6 +218,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           // Flexíveis: a linha cabe em telas estreitas.
+          Flexible(
+            child: _ActionButton(
+              icon: Ionicons.speedometerOutline,
+              label: formatSpeed(state.speed),
+              semanticLabel: AppStrings.speedButton(formatSpeed(state.speed)),
+              highlighted: !PlaybackSpeed.same(
+                state.speed,
+                PlaybackSpeed.normal,
+              ),
+              onPressed: state.hasBook
+                  ? () => showPlaybackSpeedSheet(context)
+                  : null,
+            ),
+          ),
           Flexible(child: _SleepTimerButton(enabled: state.hasBook)),
           Flexible(child: _BookmarkButton(enabled: state.hasBook)),
           Flexible(
@@ -373,10 +390,14 @@ class _ActionButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.highlighted = false,
+    this.semanticLabel,
   });
 
   final IconData icon;
   final String label;
+
+  /// Rótulo lido pelo leitor de tela, quando difere de [label].
+  final String? semanticLabel;
   final VoidCallback? onPressed;
   final bool highlighted;
 
@@ -390,7 +411,7 @@ class _ActionButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: onPressed != null,
-      label: label,
+      label: semanticLabel ?? label,
       excludeSemantics: true,
       child: InkWell(
         onTap: onPressed,

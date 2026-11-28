@@ -101,12 +101,17 @@ abstract final class AppStrings {
   static const bookmarkSaved = 'Salvo';
   static const chapters = 'Capítulos';
   static const cancelTimer = 'Desligar temporizador';
+  static String speedButton(String speed) => 'Velocidade: $speed';
 
   // 3.1 Timer de sono
   static const sleepTimerTitle = 'Temporizador';
   static const sleepTimerMessage = 'Quando deseja pausar?';
   static String sleepTimerMinutes(int minutes) => '$minutes minutos';
   static const sleepTimerEndOfChapter = 'Ao fim do capítulo';
+
+  // Velocidade de reprodução (Fase 7)
+  static const speedTitle = 'Velocidade';
+  static const speedMessage = 'Fica salva para este livro.';
 
   // 4. MiniPlayer
   static const openPlayer = 'Abrir player';

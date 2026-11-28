@@ -150,7 +150,7 @@ Seguir `docs/FEATURES.md` e `docs/UI.md` à risca. Ordem:
 
 ## Fase 7 — Extras (opcionais, só após a paridade)
 
-- [ ] Velocidade de reprodução por livro (adicionar coluna `playbackSpeed` em `books` → migração para `schemaVersion = 2`).
+- [x] Velocidade de reprodução por livro (adicionar coluna `playbackSpeed` em `books` → migração para `schemaVersion = 2`).
 - [ ] Capítulos internos de M4B (usar `startMs`/`endMs`; o handler recorta a fonte por capítulo).
 - [ ] Marcar como concluído e filtro de concluídos.
 
@@ -214,3 +214,5 @@ Anote aqui toda decisão tomada durante a implementação que mude ou detalhe es
 | 2026-11-16 | 6 | Build profile vira `dev.alexandre.echoes.profile` via `androidComponents.onVariants` | Medir com AOT sem apagar o release; `applicationIdSuffix` no buildType `profile` vaza para os módulos dos plugins e quebra o build |
 | 2026-11-16 | — | Depois do aceite da Fase 6, a `flutter-rewrite` vai para a `main` por pull request; o app RN fica preservado na tag `rn-legacy` (`6b13daf`), que substitui `main:` como referência de comportamento | Pedido do usuário: paridade concluída antes da Fase 7 |
 | 2026-11-16 | — | README reescrito para quem usa o app; distribuição pelo GitHub Releases (release `v1.0.0`, APK arm64 assinado); Fase 7 adiada | Escolha do usuário: o README era técnico e desatualizado; publicar a paridade antes dos extras |
+| 2026-11-28 | 7 | Velocidade: opções fixas 0,8 / 1 / 1,25 / 1,5 / 1,75 / 2× numa folha aberta por um botão novo na linha de ações do Player (FEATURES §3.2); aplicada no `load` do handler e gravada em `books.playbackSpeed` | Proposta aceita pelo usuário; mesmo padrão da folha do temporizador |
+| 2026-11-28 | 7 | Migrações testadas com `drift_schemas/` e auxiliares gerados pelo `drift_dev` (já era dependência), contra um banco v1 real | Garante que a biblioteca do usuário (v1 no aparelho) sobe para v2 sem perder dados |

@@ -606,6 +606,18 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _playbackSpeedMeta = const VerificationMeta(
+    'playbackSpeed',
+  );
+  @override
+  late final GeneratedColumn<double> playbackSpeed = GeneratedColumn<double>(
+    'playback_speed',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1.0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -620,6 +632,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     chapterCount,
     lastPlayedAt,
     createdAt,
+    playbackSpeed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -739,6 +752,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('playback_speed')) {
+      context.handle(
+        _playbackSpeedMeta,
+        playbackSpeed.isAcceptableOrUnknown(
+          data['playback_speed']!,
+          _playbackSpeedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -796,6 +818,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      playbackSpeed: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}playback_speed'],
+      )!,
     );
   }
 
@@ -819,6 +845,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final int chapterCount;
   final int? lastPlayedAt;
   final int createdAt;
+
+  /// Velocidade de reprodução do livro (schema v2).
+  final double playbackSpeed;
   const BookRow({
     required this.id,
     required this.sourceId,
@@ -832,6 +861,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     required this.chapterCount,
     this.lastPlayedAt,
     required this.createdAt,
+    required this.playbackSpeed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -860,6 +890,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       map['last_played_at'] = Variable<int>(lastPlayedAt);
     }
     map['created_at'] = Variable<int>(createdAt);
+    map['playback_speed'] = Variable<double>(playbackSpeed);
     return map;
   }
 
@@ -889,6 +920,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ? const Value.absent()
           : Value(lastPlayedAt),
       createdAt: Value(createdAt),
+      playbackSpeed: Value(playbackSpeed),
     );
   }
 
@@ -910,6 +942,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       chapterCount: serializer.fromJson<int>(json['chapterCount']),
       lastPlayedAt: serializer.fromJson<int?>(json['lastPlayedAt']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      playbackSpeed: serializer.fromJson<double>(json['playbackSpeed']),
     );
   }
   @override
@@ -928,6 +961,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       'chapterCount': serializer.toJson<int>(chapterCount),
       'lastPlayedAt': serializer.toJson<int?>(lastPlayedAt),
       'createdAt': serializer.toJson<int>(createdAt),
+      'playbackSpeed': serializer.toJson<double>(playbackSpeed),
     };
   }
 
@@ -944,6 +978,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     int? chapterCount,
     Value<int?> lastPlayedAt = const Value.absent(),
     int? createdAt,
+    double? playbackSpeed,
   }) => BookRow(
     id: id ?? this.id,
     sourceId: sourceId ?? this.sourceId,
@@ -963,6 +998,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     chapterCount: chapterCount ?? this.chapterCount,
     lastPlayedAt: lastPlayedAt.present ? lastPlayedAt.value : this.lastPlayedAt,
     createdAt: createdAt ?? this.createdAt,
+    playbackSpeed: playbackSpeed ?? this.playbackSpeed,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
@@ -996,6 +1032,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ? data.lastPlayedAt.value
           : this.lastPlayedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      playbackSpeed: data.playbackSpeed.present
+          ? data.playbackSpeed.value
+          : this.playbackSpeed,
     );
   }
 
@@ -1013,7 +1052,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('totalDurationMs: $totalDurationMs, ')
           ..write('chapterCount: $chapterCount, ')
           ..write('lastPlayedAt: $lastPlayedAt, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('playbackSpeed: $playbackSpeed')
           ..write(')'))
         .toString();
   }
@@ -1032,6 +1072,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     chapterCount,
     lastPlayedAt,
     createdAt,
+    playbackSpeed,
   );
   @override
   bool operator ==(Object other) =>
@@ -1048,7 +1089,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.totalDurationMs == this.totalDurationMs &&
           other.chapterCount == this.chapterCount &&
           other.lastPlayedAt == this.lastPlayedAt &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.playbackSpeed == this.playbackSpeed);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
@@ -1064,6 +1106,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<int> chapterCount;
   final Value<int?> lastPlayedAt;
   final Value<int> createdAt;
+  final Value<double> playbackSpeed;
   final Value<int> rowid;
   const BooksCompanion({
     this.id = const Value.absent(),
@@ -1078,6 +1121,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.chapterCount = const Value.absent(),
     this.lastPlayedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.playbackSpeed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -1093,6 +1137,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     required int chapterCount,
     this.lastPlayedAt = const Value.absent(),
     required int createdAt,
+    this.playbackSpeed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sourceId = Value(sourceId),
@@ -1112,6 +1157,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<int>? chapterCount,
     Expression<int>? lastPlayedAt,
     Expression<int>? createdAt,
+    Expression<double>? playbackSpeed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1127,6 +1173,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (chapterCount != null) 'chapter_count': chapterCount,
       if (lastPlayedAt != null) 'last_played_at': lastPlayedAt,
       if (createdAt != null) 'created_at': createdAt,
+      if (playbackSpeed != null) 'playback_speed': playbackSpeed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1144,6 +1191,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<int>? chapterCount,
     Value<int?>? lastPlayedAt,
     Value<int>? createdAt,
+    Value<double>? playbackSpeed,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -1159,6 +1207,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       chapterCount: chapterCount ?? this.chapterCount,
       lastPlayedAt: lastPlayedAt ?? this.lastPlayedAt,
       createdAt: createdAt ?? this.createdAt,
+      playbackSpeed: playbackSpeed ?? this.playbackSpeed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1202,6 +1251,9 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (playbackSpeed.present) {
+      map['playback_speed'] = Variable<double>(playbackSpeed.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1223,6 +1275,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('chapterCount: $chapterCount, ')
           ..write('lastPlayedAt: $lastPlayedAt, ')
           ..write('createdAt: $createdAt, ')
+          ..write('playbackSpeed: $playbackSpeed, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3098,6 +3151,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   required int chapterCount,
   Value<int?> lastPlayedAt,
   required int createdAt,
+  Value<double> playbackSpeed,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
@@ -3113,6 +3167,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<int> chapterCount,
   Value<int?> lastPlayedAt,
   Value<int> createdAt,
+  Value<double> playbackSpeed,
   Value<int> rowid,
 });
 
@@ -3254,6 +3309,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get playbackSpeed => $composableBuilder(
+    column: $table.playbackSpeed,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3420,6 +3480,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get playbackSpeed => $composableBuilder(
+    column: $table.playbackSpeed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SourcesTableOrderingComposer get sourceId {
     final $$SourcesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3503,6 +3568,11 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<double> get playbackSpeed => $composableBuilder(
+    column: $table.playbackSpeed,
+    builder: (column) => column,
+  );
 
   $$SourcesTableAnnotationComposer get sourceId {
     final $$SourcesTableAnnotationComposer composer = $composerBuilder(
@@ -3648,6 +3718,7 @@ class $$BooksTableTableManager
                 Value<int> chapterCount = const Value.absent(),
                 Value<int?> lastPlayedAt = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<double> playbackSpeed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
@@ -3662,6 +3733,7 @@ class $$BooksTableTableManager
                 chapterCount: chapterCount,
                 lastPlayedAt: lastPlayedAt,
                 createdAt: createdAt,
+                playbackSpeed: playbackSpeed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3678,6 +3750,7 @@ class $$BooksTableTableManager
                 required int chapterCount,
                 Value<int?> lastPlayedAt = const Value.absent(),
                 required int createdAt,
+                Value<double> playbackSpeed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
@@ -3692,6 +3765,7 @@ class $$BooksTableTableManager
                 chapterCount: chapterCount,
                 lastPlayedAt: lastPlayedAt,
                 createdAt: createdAt,
+                playbackSpeed: playbackSpeed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

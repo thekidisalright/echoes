@@ -77,7 +77,7 @@ Textos entre aspas são os textos de UI exatos (vão para `lib/app/strings.dart`
 - **Controles:** capítulo anterior · voltar 15 s · play/pause grande · avançar 15 s · próximo capítulo.
   - Capítulo anterior: se posição > 3 s, volta ao início do capítulo; senão vai para o anterior; no primeiro capítulo volta ao início **(novo — regra dos 3 s)**.
   - Próximo capítulo: desabilitado no último.
-- **Linha de ações:** Temporizador (`moon-outline`, dourado quando ativo, texto "Timer ativo"), Marcador (feedback "Salvo" por 1,5 s), Capítulos (abre a tela de capítulos).
+- **Linha de ações:** Velocidade (`speedometer-outline`, mostra a velocidade do livro, ex.: "1,25×"; dourado quando diferente de 1×) **(novo, Fase 7)**, Temporizador (`moon-outline`, dourado quando ativo, texto "Timer ativo"), Marcador (feedback "Salvo" por 1,5 s), Capítulos (abre a tela de capítulos).
 - Com timer ativo, a folha do Temporizador ganha "Desligar temporizador" **(novo — antes era uma linha "Cancelar temporizador" abaixo das ações, fora da tela sem rolar)**.
 - O Player cabe numa tela, sem rolagem: a capa encolhe para o espaço que sobrar **(novo)**. Só rola em telas baixas (paisagem, fonte grande).
 - Fim do último capítulo: pausa, mantém o livro carregado no fim **(novo — comportamento explícito)**.
@@ -87,6 +87,12 @@ Folha inferior "Temporizador" — "Quando deseja pausar?": 15, 30, 45, 60 minuto
 - Por minutos: pausa quando o tempo acaba. **(novo)** Mostra o tempo restante no botão ("Timer · 12 min").
 - Fim do capítulo: pausa quando o capítulo em que foi ativado termina.
 - Pausar manualmente **não** cancela o timer; ele só é zerado ao disparar ou ao ser cancelado.
+
+### 3.2 Velocidade de reprodução (Fase 7)
+Folha inferior "Velocidade" — "Fica salva para este livro.": 0,8×, 1×, 1,25×, 1,5×, 1,75×, 2×, "Cancelar". A atual aparece em dourado com um ✓.
+- Escolher aplica na hora e grava no livro; ao abrir o livro de novo (ou reiniciar o app) a velocidade volta.
+- Cada livro tem a sua; livros novos e os importados antes da v2 começam em 1×. Reimportar não muda a velocidade.
+- O timer por minutos conta tempo de relógio, não de áudio.
 
 ---
 
@@ -138,6 +144,6 @@ Folha inferior "Temporizador" — "Quando deseja pausar?": 15, 30, 45, 60 minuto
 
 ## 9. Fora do escopo da paridade (Fase 7 — opcionais, só depois de tudo acima)
 
-1. Velocidade de reprodução (0,8× a 2,0×), salva por livro.
+1. Velocidade de reprodução (0,8× a 2,0×), salva por livro. **Feito: ver §3.2.**
 2. Capítulos internos de arquivos M4B (um arquivo → vários capítulos via `startMs`/`endMs`).
 3. Marcar livro como concluído / filtrar concluídos.
