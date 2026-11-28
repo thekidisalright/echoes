@@ -1,6 +1,6 @@
 # Plano de execução — Echoes em Flutter
 
-Plano definitivo da reconstrução. Execute as fases **em ordem**; cada uma termina com critérios de aceite verificáveis.
+Plano de trabalho do Echoes. Execute as fases **em ordem**; cada uma termina com critérios de aceite verificáveis.
 Marque `[x]` ao concluir cada tarefa e faça commit ao final de cada grupo coeso.
 
 ## Decisões fechadas
@@ -9,150 +9,86 @@ Marque `[x]` ao concluir cada tarefa e faça commit ao final de cada grupo coeso
 |---|---|---|
 | 1 | Gerenciamento de estado | **Riverpod** |
 | 2 | Dados da versão React Native | **Não migrar** — começar com biblioteca vazia |
-| 3 | Repositório | **Mesmo repositório, branch `flutter-rewrite`**; `main` fica intacta como referência |
+| 3 | Repositório | **Mesmo repositório**; a reescrita foi para a `main` (PR #9) e o app antigo fica na tag `rn-legacy` como referência de comportamento |
 | 4 | Identidade visual | **Manter** (ver `docs/UI.md`) |
 | 5 | Plataforma | Somente Android |
 | 6 | `applicationId` | `dev.alexandre.echoes` (novo; o app antigo pode ser desinstalado) |
 
 ---
 
-## Fase 0 — Preparação e spike de risco
+## Histórico
 
-Objetivo: provar que as três peças de plataforma funcionam juntas **antes** de construir qualquer coisa em cima.
+As fases da reescrita estão concluídas e arquivadas, com os checklists completos, em [`docs/archive/PLAN-v1.md`](archive/PLAN-v1.md).
 
-### 0.1 Branch e limpeza
-- [x] `git switch -c flutter-rewrite` a partir de `main` (os .md desta documentação vêm junto).
-- [x] Remover todos os arquivos do projeto Expo: `app/`, `components/`, `contexts/`, `src/`, `types/`, `android/`, `.expo/`, `node_modules/`, `package.json`, `package-lock.json`, `app.json`, `babel.config.js`, `metro.config.js`, `tailwind.config.js`, `global.css`, `*.d.ts`, `eslint.config.js`, `tsconfig.json`, `.vscode/settings.json` (se for específico de RN).
-- [x] **Manter:** `README.md`, `CLAUDE.md`, `docs/`, `.git/`, `assets/images/icon.png`, `assets/images/android-icon-*.png`, `assets/images/splash-icon.png`.
-- [x] `flutter create --org dev.alexandre --project-name echoes --platforms android .`
-- [x] Ajustar `.gitignore` para Flutter.
-- [x] Commit: `chore: substituir projeto Expo por projeto Flutter`.
-
-### 0.2 Spike (código descartável em `lib/spike/`, removido no fim da fase)
-- [x] Adicionar `docman`, `metadata_audio`, `just_audio`.
-- [x] Botão que escolhe uma pasta via SAF com permissão persistente.
-- [x] Listar recursivamente os `.mp3/.m4a/.m4b` e imagens da pasta.
-- [x] Ler metadados (título, álbum, artista, faixa, duração, capa embutida) de um `.mp3` e de um `.m4b` **a partir da URI `content://`**. *(245 arquivos, 0 falhas; M4B de 720 MB com título, autor, capa e 23 capítulos em 1,3 s)*
-- [x] Tocar o primeiro arquivo com just_audio a partir da URI e fazer seek para 1:00. *(usa o maior arquivo, já que o primeiro tinha 18 s)*
-- [x] Fechar e reabrir o app: a permissão da pasta continua válida e a listagem funciona sem escolher de novo.
-
-**Se algo falhar:**
-- `metadata_audio` não aceita URI/stream → testar `flutter_taglib`; se nenhum aceitar, ler via stream os primeiros ~512 KB (cabeçalhos ID3/MP4) e os últimos KB, ou copiar temporariamente para o cache, ler e apagar.
-- `docman` não lista recursivamente ou não persiste → testar `saf`.
-- Registrar a escolha final em "Registro de decisões" abaixo e atualizar `docs/ARCHITECTURE.md`.
-
-**Aceite da Fase 0:** ✅ concluído em 2026-11-16 (aparelho: Android 15). Os 6 itens do spike funcionam num aparelho físico; decisões registradas; `lib/spike/` removido.
+| Fase | Entrega | Release |
+|---|---|---|
+| 0 | Preparação e spike de risco (SAF, metadados, áudio por `content://`) | — |
+| 1–4 | Fundação, banco, importação e motor de áudio | — |
+| 5–6 | Telas, timer de sono, marcadores e acabamento (paridade com o app antigo) | 1.0.0 |
+| 7 | Velocidade por livro, capítulos internos de M4B, livros concluídos | 1.1.0 |
 
 ---
 
-## Fase 1 — Fundação
+## Evolução (v2)
 
-- [x] Adicionar pacotes definitivos (ver `docs/ARCHITECTURE.md` → Pacotes).
-- [x] `analysis_options.yaml` com `flutter_lints` + regras extras: `prefer_const_constructors`, `prefer_final_locals`, `always_declare_return_types`, `avoid_print`, `require_trailing_commas`, `unawaited_futures`.
-- [x] Estrutura de pastas completa conforme `docs/ARCHITECTURE.md` (pastas vazias com `.gitkeep` quando necessário).
-- [x] Fontes Cormorant Garamond 400/500/700 em `assets/fonts/` e registradas no `pubspec.yaml`.
-- [x] `app/theme/` com todos os tokens de `docs/UI.md`; `ThemeData` escuro.
-- [x] `app/strings.dart` com todos os textos de `docs/FEATURES.md`.
-- [x] `app/router.dart` com as rotas: `/` (biblioteca), `/player` (modal de baixo), `/chapters`, `/manage`, `/settings` — telas placeholder.
-- [x] `core/utils/`: `natural_sort`, `file_names` (`cleanTitle`, `parseTrackNumber`, `isAudio`, `isImage`, `isPreferredCover`), `duration_format` — **com testes unitários** cobrindo os exemplos de `docs/FEATURES.md` 1.3.
-- [x] Ícone do app e splash a partir dos assets mantidos; nome "Echoes".
+Funcionalidades novas, agrupadas em fases sugeridas. A ordem segue a dependência: primeiro a base de Configurações, porque quase tudo ganha um toggle.
 
-**Aceite:** ✅ concluído em 2026-11-16 (Android 15; ícone na home a conferir pelo usuário). App abre no tema escuro com o título "Echoes" em Cormorant; navegação entre placeholders funciona; `flutter analyze` limpo; testes de utils passando.
+**Regras para todas as fases:**
+- Antes de começar uma fase, especificar o comportamento em `docs/FEATURES.md` (e o visual em `docs/UI.md`) e pegar a aprovação do usuário.
+- Toda funcionalidade opcional tem um toggle em Configurações, salvo em `settings`.
+- Pacote novo só com aprovação, registrado em `docs/ARCHITECTURE.md`.
+- Itens marcados *a decidir* têm uma pergunta em aberto que precisa de resposta antes de implementar.
 
----
+### Fase 8 — Configurações e base
+- [ ] Configurações reorganizada em seções (Reprodução, Interface, Armazenamento, Sobre); toggles na tabela chave/valor `settings`, sem migração.
+- [ ] Tempo de avançar/voltar configurável (ex.: 10, 15, 30, 45, 60 s) no Player e na notificação. Hoje é fixo em 15 s.
+- [ ] Vibração (haptic feedback) nos botões e gestos, com toggle.
+- [ ] Controle de armazenamento: espaço usado por capas e banco; limpar capas não usadas (reaproveitar `CoverStore.deleteOrphans`).
+- [ ] "Sobre o app": versão (`AppInfo`), licenças e link do projeto.
+- [ ] "Reportar um problema": abre e-mail ou issue do GitHub já com a versão do app e do Android, por intent externo, sem permissão de internet. *A decidir: e-mail ou GitHub; provável pacote novo `url_launcher`.*
 
-## Fase 2 — Banco de dados
+### Fase 9 — Player: áudio
+- [ ] Controle de volume no Player, com toggle. *A decidir: volume do app (`setVolume` do just_audio) ou do sistema (pacote novo).*
+- [ ] Pular silêncio, opcional (`setSkipSilenceEnabled` do just_audio no Android). *A decidir: global ou por livro.*
+- [ ] Repetir: desligado, capítulo ou livro (`setLoopMode`). *A decidir: como convive com a marcação automática de concluído.*
+- [ ] Controle pelo fone: clique duplo e triplo mapeados para avançar/voltar, configurável. Hoje só play/pause.
 
-- [x] Tabelas drift conforme `docs/DATA_MODEL.md`, `schemaVersion = 1`, `foreign_keys = ON`.
-- [x] `LibraryRepository`: `saveScannedSource`, `removeSource`, `updateBookDetails`, `resetBookDetails`, `watchLibrary`, `watchContinueListening`, `watchSources`, `chaptersOf`, `getBook`.
-- [x] `ProgressRepository` (pode ficar dentro do player): `saveProgress`, `getProgress`, `touchLastPlayed`.
-- [x] `BookmarkRepository`: `add`, `remove`, `watchByBook`.
-- [x] `SettingsRepository`: `lastPlayedBookId`, `librarySort`.
-- [x] `CoverStore` (`core/files/`).
-- [x] Testes com banco em memória: reimportação preserva `custom*` e progresso; livros/capítulos ausentes no novo scan são removidos; progresso apontando para capítulo removido é reposicionado; remoção de origem faz cascade.
+### Fase 10 — Busca
+- [ ] A busca sai da biblioteca e vira um botão no cabeçalho, ao lado de Gerenciar e Configurações, abrindo uma tela própria (`/search`).
+- [ ] Sugestões: buscas recentes, autores e livros recentes. *Buscas recentes provavelmente pedem tabela nova (migração).*
+- [ ] Filtros: em andamento, não iniciados, concluídos, autor, origem.
 
-**Aceite:** ✅ concluído em 2026-11-16. 32 testes novos de repositório e `CoverStore` passando (61 no total); `flutter analyze` limpo.
+### Fase 11 — Gestos, movimento e visual
+- [ ] Gestos interativos, com toggle: arrastar o MiniPlayer para cima abre o Player acompanhando o dedo; toque duplo na capa faz play/pause; arrastar para cima no Player mostra os capítulos.
+- [ ] Animações de empilhamento/gaveta (a biblioteca recua por baixo do Player), com toggle e respeitando o "remover animações" do Android.
+- [ ] Fundo do Player com gradiente animado a partir das cores da capa (inspirado no Apple Music), com toggle. *A decidir: extração de cor própria ou por pacote.*
 
----
+### Fase 12 — Estatísticas
+- [ ] Sessões de escuta gravadas (livro, início, fim, tempo ouvido, velocidade), com migração.
+- [ ] Tela de estatísticas: tempo total, por dia e semana, sequência de dias, por livro e livros concluídos.
 
-## Fase 3 — Importação
+### Fase 13 — Modos e integrações
+- [ ] Modo minimal/bloqueado no Player: interface reduzida que ignora toques acidentais e destrava por um gesto.
+- [ ] Android Auto: biblioteca navegável e controles no carro, via `MediaBrowserService` do audio_service.
 
-- [x] Interface `StorageGateway` + implementação SAF definida na Fase 0.
-- [x] Interface `MetadataReader` + implementação definida na Fase 0.
-- [x] `LibraryScanner` puro (recebe gateway + reader): agrupamento por pasta, modos `oneBook`/`booksInFolders`, ordenação, regras de título/autor/capa, `skipUris`, stream de `ImportProgress`.
-- [x] `ImportService`: `importFolder(mode)`, `importFiles()`, `rescan(source)`, `remove(source)`, `refreshAvailability()`.
-- [x] Providers de importação (estado: ocioso / importando com mensagem / erro tipado).
-- [x] Testes do scanner com `FakeStorageGateway` + `FakeMetadataReader`: árvore aninhada nos dois modos, ordenação com e sem número, prioridade de capa, arquivo com metadado ilegível, arquivos já existentes em outra origem.
+### Toggles em Configurações
 
-**Aceite:** ✅ concluído em 2026-11-16 (Android 15). 31 testes novos de scanner, `ImportService` e URIs SAF (92 no total). No aparelho, pela tela provisória de Gerenciar: `Download/Audiobooks` em "Cada pasta é um livro" → 3 livros, 245 capítulos (todos com duração), 2 capas, em 16,4 s; atualizar a origem: 11,2 s. Banco conferido copiando o `echoes.sqlite` com `run-as`.
+Cada toggle entra junto com a funcionalidade dele.
 
----
+| Opção | Fase |
+|---|---|
+| Tempo de avançar/voltar | 8 |
+| Vibração | 8 |
+| Armazenamento | 8 |
+| Sobre o app | 8 |
+| Reportar um problema | 8 |
+| Controle de volume | 9 |
+| Gestos | 11 |
+| Fundo do Player | 11 |
+| Animações | 11 |
 
-## Fase 4 — Motor de áudio
-
-- [x] Configuração Android do audio_service (manifest, `AudioServiceActivity`, permissões, canal de notificação "Reprodução").
-- [x] `audio_session` com preset `speech`.
-- [x] `EchoesAudioHandler`: fila de `MediaItem` por capítulo; `play`, `pause`, `seek`, `skipToNext`, `skipToPrevious` (regra dos 3 s), `skipToQueueItem`, `fastForward`/`rewind` de 15 s; ações da notificação conforme `docs/FEATURES.md` §8; publica `playbackState` e `mediaItem`.
-- [x] Carregar livro com **índice e posição iniciais** no carregamento da fonte (sem timers).
-- [x] `PlaybackController` + providers: livro atual, capítulo atual, posição, duração, tocando, buffering.
-- [x] `ProgressSaver` com todas as regras de `docs/ARCHITECTURE.md` → "Salvar progresso", incluindo `AppLifecycleState`.
-- [x] Reabrir último livro (sem tocar) na inicialização.
-- [x] Fim do último capítulo: pausa e mantém o livro carregado.
-- [x] Testes do `ProgressSaver` e da regra de capítulo anterior com um player fake.
-
-**Aceite (aparelho físico):** tocar, pausar e pular pela notificação e pela tela de bloqueio; bloquear a tela por 10 min e o áudio continua; remover o app do multitarefa e reabrir → volta no capítulo e posição certos (diferença ≤ 10 s); desconectar fone pausa.
-
-✅ concluído em 2026-11-16 (Android 15, Xiaomi), com telas provisórias de lista e de player: os quatro itens conferidos pelo usuário. No banco, depois de reabrir: Misery no 6º capítulo, 837 s, `lastPlayedBookId` correto. 105 testes passando (13 novos: regras de navegação e `ProgressSaver`).
-
----
-
-## Fase 5 — Telas
-
-Seguir `docs/FEATURES.md` e `docs/UI.md` à risca. Ordem:
-
-- [x] 5.1 Gerenciar biblioteca (botões, banner de progresso, lista de origens, atualizar, remover com confirmação, diálogo de modo).
-- [x] 5.2 Biblioteca: cabeçalho, banner, Continue ouvindo, busca, chips de ordenação, grade responsiva, estado vazio, origem indisponível.
-- [x] 5.3 MiniPlayer (com barra de progresso fina).
-- [x] 5.4 Player: capa, textos, SeekBar, controles, linha de ações, gesto de arrastar para fechar.
-- [x] 5.5 Capítulos e marcadores (com rolagem até o capítulo atual).
-- [x] 5.6 Diálogo de edição de livro (capa via `image_picker` + `CoverStore`, restaurar dados originais).
-- [x] 5.7 Configurações (ordenação + Sobre).
-
-**Aceite:** todos os fluxos de `docs/FEATURES.md` §1–§7 executáveis no aparelho; sem textos fora de `strings.dart`; sem cores fora de `colors.dart`.
-
-✅ aceito pelo usuário em 2026-11-16 (Android 15, Xiaomi), com quatro pendências registradas para corrigir antes da Fase 6 (ver `docs/HANDOFF.md` → Estado atual): tocar num marcador não volta ao Player; arrastar o Player para baixo falha na maioria dos livros; origens "Arquivos selecionados" não se distinguem em Gerenciar; não há splash/tela de carregamento enquanto o app abre. 131 testes passando; nenhuma cor fora do tema nem texto fora de `strings.dart`.
-
----
-
-## Fase 6 — Timer de sono, marcadores e acabamento
-
-- [x] `SleepTimerService`: por minutos (com tempo restante exposto) e fim de capítulo; folha inferior; cancelar.
-- [x] Marcadores no Player (feedback "Salvo") e na tela de capítulos (ir para, remover).
-- [x] Animações de rota conforme `docs/UI.md` → Movimento.
-- [x] Acessibilidade: `Semantics` com rótulos em todos os botões de ícone; ação de toque longo anunciada como "Editar audiobook"; áreas de toque ≥ 44.
-- [x] Revisão de desempenho: biblioteca com 200+ livros rolando sem travar (capas com `cacheWidth`); importação de pasta grande não congela a UI (leitura de metadados fora da thread de UI se necessário).
-- [x] Build release assinado (`flutter build apk --release`) instalado e testado.
-
-**Aceite (checklist manual final):**
-- [x] Importar pasta nos dois modos
-- [x] Importar arquivos soltos
-- [x] Reimportar após adicionar e remover arquivos na pasta
-- [x] Remover origem enquanto um livro dela toca
-- [x] Editar título/autor/capa e reimportar — edição preservada
-- [x] Timer de 15 min e timer de fim de capítulo
-- [x] Criar, usar e remover marcador
-- [x] Reiniciar o aparelho → biblioteca disponível sem escolher pastas de novo
-- [x] Revogar a permissão da pasta nas configurações do Android → origem aparece como indisponível (o Android não revoga permissão de pasta pelas configurações; testado renomeando a pasta)
-
-✅ aceito pelo usuário em 2026-11-16 (Android 15, Xiaomi, build release assinado). Release: abertura a frio 1,2–2,3 s; importação de 245 arquivos em 13,6 s sem quadros perdidos. Profile com 250 livros: 2,0% de quadros acima de 16 ms. 150 testes passando.
-
----
-
-## Fase 7 — Extras (opcionais, só após a paridade)
-
-- [x] Velocidade de reprodução por livro (adicionar coluna `playbackSpeed` em `books` → migração para `schemaVersion = 2`).
-- [x] Capítulos internos de M4B (usar `startMs`/`endMs`; o handler recorta a fonte por capítulo).
-- [x] Marcar como concluído e filtro de concluídos (coluna `completedAt` em `books` → `schemaVersion = 3`).
+### Descartado
+- **Chromecast:** exigiria a permissão de internet e um servidor HTTP local para servir os `content://`, quebrando a promessa de privacidade do README. Ver o "Registro de decisões".
 
 ---
 
@@ -225,3 +161,6 @@ Anote aqui toda decisão tomada durante a implementação que mude ou detalhe es
 | 2026-11-28 | 7 | Concluído em `books.completedAt` (v3); marca automática quando o último capítulo termina **tocando** (`ProcessingState.completed` no estado do controller); tocar um livro concluído parado no fim recomeça do capítulo 1, posição 0, e desmarca; concluídos saem de "Continue ouvindo" | Proposta aceita pelo usuário; a data permite ordenar ou exibir depois sem nova migração |
 | 2026-11-28 | 7 | Toque longo na grade abre a folha "Opções do audiobook" (editar, restaurar, marcar como concluído), no lugar do diálogo de edição direto; sem "Excluir livro" | Inspirada no app que o usuário usa; muda FEATURES §2 (aprovado) |
 | 2026-11-28 | 7 | Chips da biblioteca descem para uma linha abaixo do título "Biblioteca" (`Wrap`), com "Ocultar concluídos" ao lado de "Recentes" / "Título"; chip extraído para `LibraryChip` | Título e três chips não cabem numa linha de 353 px úteis (aparelho de 393 px) |
+| 2026-11-28 | — | Fases 0–7 arquivadas em `docs/archive/PLAN-v1.md`; o PLAN passa a ter o roadmap "Evolução (v2)" (Fases 8–13) | Pedido do usuário após a 1.1.0: deixar as fases prontas para trás e planejar a evolução do app |
+| 2026-11-28 | — | "Versão minimal, locked ou carplay" vira Android Auto + modo minimal/bloqueado no Player | CarPlay é só iOS e o Echoes é só Android; escolha do usuário |
+| 2026-11-28 | — | Chromecast descartado | Exigiria a permissão de internet e um servidor HTTP local para os `content://`, quebrando a promessa do README de não pedir internet; escolha do usuário |

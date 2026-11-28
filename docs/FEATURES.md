@@ -152,6 +152,8 @@ Folha inferior "Velocidade" — "Fica salva para este livro.": 0,8×, 1×, 1,25�
 
 ## 9. Fora do escopo da paridade (Fase 7 — opcionais, só depois de tudo acima)
 
+> Os três itens abaixo estão feitos (release 1.1.0). As próximas funcionalidades estão no roadmap "Evolução (v2)" de `docs/PLAN.md` e serão especificadas aqui quando cada fase começar.
+
 1. Velocidade de reprodução (0,8× a 2,0×), salva por livro. **Feito: ver §3.2.**
 2. Capítulos internos de arquivos M4B (um arquivo → vários capítulos via `startMs`/`endMs`). **Feito: ver §1.3.**
 3. Marcar livro como concluído / filtrar concluídos. **Feito: ver §2 e §2.2.**
