@@ -61,7 +61,8 @@ abstract final class AppStrings {
   static const library = 'Biblioteca';
   static const sortRecent = 'Recentes';
   static const sortTitle = 'Título';
-  static String chapterCount(int count) => '$count capítulos';
+  static String chapterCount(int count) =>
+      count == 1 ? '1 capítulo' : '$count capítulos';
 
   /// Capítulo interno de M4B sem título no arquivo (gravado no banco).
   static String untitledChapter(int number) => 'Capítulo $number';
