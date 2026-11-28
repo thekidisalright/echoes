@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mantém o ícone usado na notificação do audio_service no build release. -->
+<!--
+  Ícones que o audio_service procura pelo nome (getIdentifier) e que o
+  encolhimento de recursos do release apagaria:
+  - ic_launcher_monochrome: ícone pequeno da notificação;
+  - audio_service_*: botões da notificação. No Android 13+, voltar/avançar
+    15 s viram ações personalizadas e, sem ícone, o setState do plugin lança
+    exceção: o estado nunca é publicado e a notificação não aparece.
+-->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_launcher_monochrome" />
+    tools:keep="@drawable/ic_launcher_monochrome,@drawable/audio_service_*" />
