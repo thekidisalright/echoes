@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import 'package:rxdart/rxdart.dart';
 
+import '../../import/domain/internal_chapters.dart';
 import '../../library/data/library_repository.dart';
 import '../../library/domain/book.dart';
 import '../../library/domain/chapter.dart';
@@ -43,7 +44,7 @@ class PlaybackController {
               _handler.positionStream,
               _buildSnapshot,
             )
-            .where((s) => s != null && !_loading)
+            .where((s) => s != null && !_loading && !_rescanning)
             .cast<PlaybackSnapshot>()
             .listen(_saver.onSnapshot);
     _handler.onBeforeStop = _saver.flush;
@@ -62,6 +63,11 @@ class PlaybackController {
   /// Verdadeiro enquanto um livro novo carrega: os eventos do player ainda
   /// misturam o livro anterior com o novo e não podem ser salvos.
   bool _loading = false;
+
+  /// Verdadeiro enquanto a origem do livro carregado é reescaneada: os
+  /// capítulos podem mudar de id no meio e o progresso não pode ser gravado
+  /// com um capítulo que deixou de existir.
+  bool _rescanning = false;
 
   Stream<PlayerState> get state => _state;
   PlayerState get currentState => _state.value;
@@ -135,6 +141,93 @@ class PlaybackController {
     _handler.updateItems([
       for (final c in loaded.chapters) _mediaItem(book, c),
     ]);
+  }
+
+  /// Antes de reescanear a origem [sourceId]: se o livro carregado é dela,
+  /// grava o progresso e suspende as gravações até [endRescan]. A
+  /// reprodução continua.
+  Future<void> beginRescan(String sourceId) async {
+    if (_book.value?.book.sourceId != sourceId) return;
+    await _saver.flush();
+    _rescanning = true;
+  }
+
+  /// Depois do reescaneamento. Se os capítulos do livro carregado mudaram
+  /// (ex.: o M4B ganhou capítulos internos), leva a posição atual ao
+  /// capítulo equivalente ([InternalChapters.relocate]), grava e recarrega,
+  /// tocando se estava tocando. Se o livro sumiu, descarrega sem gravar.
+  Future<void> endRescan() async {
+    if (!_rescanning) return;
+    try {
+      await _reloadAfterRescan();
+    } finally {
+      _rescanning = false;
+    }
+  }
+
+  Future<void> _reloadAfterRescan() async {
+    final loaded = _book.value;
+    if (loaded == null) return;
+    final bookId = loaded.book.id;
+    final book = await _library.getBook(bookId);
+    final chapters = await _library.chaptersOf(bookId);
+    if (book == null || chapters.isEmpty) {
+      _saver.reset();
+      _book.add(null);
+      await _handler.unload();
+      return;
+    }
+
+    final items = [for (final c in chapters) _mediaItem(book, c)];
+    final sameChapters =
+        chapters.length == loaded.chapters.length &&
+        [
+          for (var i = 0; i < chapters.length; i++)
+            chapters[i].id == loaded.chapters[i].id,
+        ].every((same) => same);
+    if (sameChapters) {
+      _book.add(_LoadedBook(book, chapters));
+      _handler.updateItems(items);
+      return;
+    }
+
+    final playing = _handler.playing;
+    final current = loaded
+        .chapters[_handler.currentIndex.clamp(0, loaded.chapters.length - 1)];
+    final to = InternalChapters.relocate(
+      uri: current.uri,
+      oldStart: current.start,
+      position: _handler.position,
+      chapters: [
+        for (final c in chapters)
+          (id: c.id, uri: c.uri, start: c.start, end: c.end),
+      ],
+    );
+    final found = to == null
+        ? -1
+        : chapters.indexWhere((c) => c.id == to.chapterId);
+    final index = found < 0 ? 0 : found;
+    final position = found < 0 ? Duration.zero : to!.position;
+    await _progress.saveProgress(bookId, chapters[index].id, position);
+
+    _loading = true;
+    try {
+      _saver.reset();
+      await _handler.load(
+        items,
+        index: index,
+        position: position,
+        speed: PlaybackSpeed.clamp(book.playbackSpeed),
+      );
+      _loading = false;
+      _book.add(_LoadedBook(book, chapters));
+    } catch (_) {
+      _loading = false;
+      _book.add(null);
+      await _handler.unload();
+      rethrow;
+    }
+    if (playing) await play();
   }
 
   /// Salva e descarrega o livro atual (ex.: a origem dele foi removida).

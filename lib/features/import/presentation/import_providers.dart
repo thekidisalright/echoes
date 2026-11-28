@@ -100,11 +100,23 @@ class ImportController extends Notifier<ImportState> {
     () => _service.importFiles(onProgress: _progress),
   );
 
-  Future<ImportResult?> rescan(LibrarySource source) => _run(
-    ImportErrorKind.accessExpired,
-    const ImportPreparing(),
-    () => _service.rescan(source, onProgress: _progress),
-  );
+  /// Reescaneia a origem. Se o livro carregado no player é dela, o player
+  /// para de gravar o progresso durante a importação e depois é atualizado
+  /// (capítulos novos, posição levada ao capítulo equivalente).
+  Future<ImportResult?> rescan(LibrarySource source) async {
+    if (isRunning) return null;
+    final playback = ref.read(playbackControllerProvider);
+    await playback.beginRescan(source.id);
+    try {
+      return await _run(
+        ImportErrorKind.accessExpired,
+        const ImportPreparing(),
+        () => _service.rescan(source, onProgress: _progress),
+      );
+    } finally {
+      await playback.endRescan();
+    }
+  }
 
   /// Remove a origem. Se o livro carregado no player é dela, salva o
   /// progresso e descarrega o player antes (o MiniPlayer some).
