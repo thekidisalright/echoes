@@ -12,6 +12,9 @@ Escolha a pasta onde estão os seus audiobooks (MP3, M4A ou M4B) e o Echoes orga
 - **Continue ouvindo:** os últimos livros que você ouviu ficam no topo da biblioteca.
 - **Marcadores** para guardar trechos e voltar a eles depois.
 - **Timer de sono** que pausa depois de 15, 30, 45 ou 60 minutos, ou no fim do capítulo.
+- **Velocidade de reprodução** de 0,8× a 2×, guardada para cada livro.
+- **Capítulos de arquivos M4B:** um audiobook num arquivo só aparece dividido nos capítulos gravados nele.
+- **Livros concluídos** marcados sozinhos ao terminar, com opção de escondê-los da biblioteca.
 - **Busca e ordenação** por título ou pelos mais recentes.
 - **Edição** de título, autor e capa quando os dados do arquivo vierem errados.
 
@@ -57,8 +60,9 @@ Toque num livro para abrir o player. O livro abre no ponto em que você parou, e
 - **Capítulo anterior:** se você já passou dos 3 primeiros segundos, o botão volta ao início do capítulo atual.
 - **Fechar o player:** arraste a tela para baixo ou toque na seta no topo. O livro continua tocando, com um mini player no rodapé da biblioteca.
 
-Abaixo dos controles ficam três botões:
+Abaixo dos controles ficam quatro botões:
 
+- **Velocidade:** escolha de 0,8× a 2×. A velocidade fica salva para aquele livro.
 - **Temporizador:** escolha quando pausar. O botão mostra o tempo restante ("Timer · 12 min"). Para desligar, toque nele de novo e escolha **Desligar temporizador**.
 - **Marcador:** guarda o ponto atual. Aparece "Salvo" por um instante.
 - **Capítulos:** lista os capítulos (toque para ir a um deles) e, na outra aba, os seus marcadores (toque para voltar ao trecho ou na lixeira para apagar).
@@ -67,7 +71,8 @@ Abaixo dos controles ficam três botões:
 
 - **Buscar:** digite parte do título ou do autor no campo de busca.
 - **Ordenar:** use **Recentes** ou **Título** acima da grade. A escolha fica salva.
-- **Editar um livro:** toque e segure a capa na biblioteca para mudar o título, o autor ou a imagem da capa.
+- **Opções de um livro:** toque e segure a capa na biblioteca para editar o título, o autor ou a capa, restaurar os dados originais ou marcar o livro como concluído.
+- **Livros concluídos:** quando o último capítulo termina, o livro ganha um selo de concluído e sai de "Continue ouvindo". Use **Ocultar concluídos** acima da grade para escondê-los. Se você der play num livro concluído, ele recomeça do início.
 - **Atualizar uma pasta:** se você adicionou ou apagou arquivos, toque em atualizar ao lado da pasta em Gerenciar biblioteca. As suas edições e o seu progresso são mantidos.
 - **Remover uma pasta:** toque na lixeira ao lado dela em Gerenciar biblioteca. Isso tira os livros do Echoes, mas **não apaga os seus arquivos**.
 
@@ -86,7 +91,7 @@ Não. Ele só lê as pastas que você escolhe, e os arquivos continuam onde est�
 O Echoes perdeu o acesso à pasta, por exemplo porque ela foi renomeada, movida ou estava num cartão de memória removido. Volte a pasta para o lugar ou adicione-a de novo em Gerenciar biblioteca.
 
 **Em que ordem os capítulos tocam?**
-Pelo número da faixa: o gravado no arquivo ou, na falta dele, o número no início do nome (`01`, `02`…). Os demais arquivos vêm depois, em ordem alfabética.
+Pelo número da faixa: o gravado no arquivo ou, na falta dele, o número no início do nome (`01`, `02`…). Os demais arquivos vêm depois, em ordem alfabética. Um arquivo M4B com capítulos gravados vira vários capítulos, na ordem do próprio arquivo.
 
 **O meu progresso fica salvo se eu desinstalar o app?**
 Não. A biblioteca, o progresso e os marcadores ficam guardados só dentro do app. Os arquivos de áudio não são afetados.
