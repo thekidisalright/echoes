@@ -35,7 +35,11 @@ void main() {
     library = LibraryRepository(db);
     service = ImportService(
       storage: storage,
-      scanner: LibraryScanner(storage, metadata),
+      scanner: LibraryScanner(
+        storage,
+        metadata,
+        untitledChapter: (n) => 'Capítulo $n',
+      ),
       library: library,
       covers: CoverStore(() async => temp),
       filesSourceName: 'Arquivos selecionados',

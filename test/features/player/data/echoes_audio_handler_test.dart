@@ -87,6 +87,47 @@ void main() {
     expect(player.calls, ['pause', 'speed 1.25', 'sources 1']);
   });
 
+  group('sourceFor', () {
+    test('sem trecho toca o arquivo inteiro', () {
+      final source = EchoesAudioHandler.sourceFor(
+        const MediaItem(
+          id: 'content://a#x',
+          title: 'a',
+          extras: {EchoesAudioHandler.uriKey: 'content://a'},
+        ),
+      );
+      expect(source, isA<UriAudioSource>());
+      expect((source as UriAudioSource).uri, Uri.parse('content://a'));
+    });
+
+    test('sem extras o id é o URI', () {
+      final source = EchoesAudioHandler.sourceFor(
+        const MediaItem(id: 'content://a', title: 'a'),
+      );
+      expect((source as UriAudioSource).uri, Uri.parse('content://a'));
+    });
+
+    test('capítulo interno recorta o arquivo', () {
+      final source = EchoesAudioHandler.sourceFor(
+        const MediaItem(
+          id: 'content://livro.m4b#1',
+          title: 'b',
+          extras: {
+            EchoesAudioHandler.uriKey: 'content://livro.m4b',
+            EchoesAudioHandler.startKey: 60000,
+            EchoesAudioHandler.endKey: 100000,
+          },
+        ),
+      );
+      expect(source, isA<ClippingAudioSource>());
+      final clip = source as ClippingAudioSource;
+      expect(clip.child.uri, Uri.parse('content://livro.m4b'));
+      expect(clip.start, const Duration(seconds: 60));
+      expect(clip.end, const Duration(seconds: 100));
+      expect(clip.duration, const Duration(seconds: 40));
+    });
+  });
+
   test('setSpeed() repassa ao player', () async {
     final player = _PlayingForeverPlayer();
     final handler = EchoesAudioHandler(player, _labels);

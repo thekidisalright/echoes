@@ -62,6 +62,9 @@ abstract final class AppStrings {
   static const sortRecent = 'Recentes';
   static const sortTitle = 'Título';
   static String chapterCount(int count) => '$count capítulos';
+
+  /// Capítulo interno de M4B sem título no arquivo (gravado no banco).
+  static String untitledChapter(int number) => 'Capítulo $number';
   static const sourceUnavailable = 'Pasta indisponível';
   static const sourceUnavailableHint =
       'A pasta deste livro está indisponível. Atualize a origem para continuar.';

@@ -30,6 +30,18 @@ ScannedChapter chapter(String id, {int? durationMs, String? title}) =>
       duration: durationMs == null ? null : Duration(milliseconds: durationMs),
     );
 
+/// Capítulo interno `<uri>#<index>` do arquivo [uri], de [startS] a [endS]
+/// segundos.
+ScannedChapter part(String uri, int index, int startS, int endS) =>
+    ScannedChapter(
+      id: '$uri#$index',
+      title: '$uri#$index',
+      uri: uri,
+      duration: Duration(seconds: endS - startS),
+      start: Duration(seconds: startS),
+      end: Duration(seconds: endS),
+    );
+
 ScannedBook book(
   String id,
   List<ScannedChapter> chapters, {

@@ -199,7 +199,15 @@ class PlaybackController {
   }
 
   static MediaItem _mediaItem(Book book, Chapter chapter) => MediaItem(
-    id: chapter.uri,
+    // Id do capítulo: capítulos internos de um M4B dividem o mesmo URI.
+    id: chapter.id,
+    extras: {
+      EchoesAudioHandler.uriKey: chapter.uri,
+      if (chapter.start != null && chapter.end != null) ...{
+        EchoesAudioHandler.startKey: chapter.start!.inMilliseconds,
+        EchoesAudioHandler.endKey: chapter.end!.inMilliseconds,
+      },
+    },
     title: chapter.title,
     artist: book.author.isEmpty ? null : book.author,
     album: book.title,

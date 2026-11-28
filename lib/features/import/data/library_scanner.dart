@@ -4,6 +4,7 @@ import '../../../core/utils/file_names.dart';
 import '../../../core/utils/natural_sort.dart';
 import '../domain/import_mode.dart';
 import '../domain/import_progress.dart';
+import '../domain/internal_chapters.dart';
 import '../domain/scanned_source.dart';
 
 /// De onde vem a capa de um livro escaneado.
@@ -38,10 +39,17 @@ class BookScan {
 ///
 /// Não grava nada: devolve os livros e as candidatas a capa.
 class LibraryScanner {
-  LibraryScanner(this._storage, this._metadata);
+  LibraryScanner(
+    this._storage,
+    this._metadata, {
+    required this._untitledChapter,
+  });
 
   final StorageGateway _storage;
   final MetadataReader _metadata;
+
+  /// Título de um capítulo interno sem título no arquivo (UI, 1-based).
+  final String Function(int number) _untitledChapter;
 
   /// Escaneia a árvore [rootUri].
   ///
@@ -150,14 +158,7 @@ class LibraryScanner {
 
     final chapters = [
       for (final (index, file) in audio.indexed)
-        ScannedChapter(
-          id: file.uri,
-          uri: file.uri,
-          title: metadata[index]?.title ?? cleanTitle(file.name),
-          trackNumber:
-              metadata[index]?.trackNumber ?? parseTrackNumber(file.name),
-          duration: metadata[index]?.duration,
-        ),
+        ..._chaptersOf(file, metadata[index]),
     ];
     final tagged = metadata.nonNulls
         .where(
@@ -186,6 +187,39 @@ class LibraryScanner {
       ),
       cover: cover,
     );
+  }
+
+  /// Um capítulo por arquivo ou, se o arquivo tem capítulos internos
+  /// válidos ([InternalChapters.spans]), um por trecho.
+  List<ScannedChapter> _chaptersOf(StorageEntry file, AudioFileMetadata? m) {
+    final spans = m == null
+        ? null
+        : InternalChapters.spans([
+            for (final c in m.chapters)
+              (title: c.title, start: c.start, end: c.end),
+          ], m.duration);
+    if (spans == null) {
+      return [
+        ScannedChapter(
+          id: file.uri,
+          uri: file.uri,
+          title: m?.title ?? cleanTitle(file.name),
+          trackNumber: m?.trackNumber ?? parseTrackNumber(file.name),
+          duration: m?.duration,
+        ),
+      ];
+    }
+    return [
+      for (final (index, span) in spans.indexed)
+        ScannedChapter(
+          id: '${file.uri}#$index',
+          uri: file.uri,
+          title: span.title.isEmpty ? _untitledChapter(index + 1) : span.title,
+          duration: span.end - span.start,
+          start: span.start,
+          end: span.end,
+        ),
+    ];
   }
 
   /// Metadados ilegíveis não quebram a importação: o capítulo usa o nome do

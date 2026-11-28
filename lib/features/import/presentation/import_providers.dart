@@ -19,6 +19,7 @@ final importServiceProvider = Provider<ImportService>(
     scanner: LibraryScanner(
       ref.watch(storageGatewayProvider),
       ref.watch(metadataReaderProvider),
+      untitledChapter: AppStrings.untitledChapter,
     ),
     library: ref.watch(libraryRepositoryProvider),
     covers: ref.watch(coverStoreProvider),

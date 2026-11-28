@@ -151,7 +151,7 @@ Seguir `docs/FEATURES.md` e `docs/UI.md` à risca. Ordem:
 ## Fase 7 — Extras (opcionais, só após a paridade)
 
 - [x] Velocidade de reprodução por livro (adicionar coluna `playbackSpeed` em `books` → migração para `schemaVersion = 2`).
-- [ ] Capítulos internos de M4B (usar `startMs`/`endMs`; o handler recorta a fonte por capítulo).
+- [x] Capítulos internos de M4B (usar `startMs`/`endMs`; o handler recorta a fonte por capítulo).
 - [ ] Marcar como concluído e filtro de concluídos.
 
 ---
@@ -217,3 +217,7 @@ Anote aqui toda decisão tomada durante a implementação que mude ou detalhe es
 | 2026-11-28 | 7 | Velocidade: opções fixas 0,8 / 1 / 1,25 / 1,5 / 1,75 / 2× numa folha aberta por um botão novo na linha de ações do Player (FEATURES §3.2); aplicada no `load` do handler e gravada em `books.playbackSpeed` | Proposta aceita pelo usuário; mesmo padrão da folha do temporizador |
 | 2026-11-28 | 7 | Migrações testadas com `drift_schemas/` e auxiliares gerados pelo `drift_dev` (já era dependência), contra um banco v1 real | Garante que a biblioteca do usuário (v1 no aparelho) sobe para v2 sem perder dados |
 | 2026-11-28 | — | `res/raw/keep.xml` mantém também `@drawable/audio_service_*` no release | Defeito da v1.0.0: o encolhimento de recursos apagava os ícones que o audio_service busca por nome; no Android 13+ voltar/avançar 15 s viram ações personalizadas e o `setState` do plugin lançava `IllegalArgumentException`, deixando a sessão em `NONE` e sem notificação. O debug não encolhe recursos, por isso a Fase 4 não pegou |
+| 2026-11-28 | 7 | Capítulos internos lidos pelo próprio `metadata_audio` (`includeChapters: true`), sem pacote novo. *Fire & Blood* (755 MB): 23 capítulos, 27 leituras SAF e 8,4 MB lidos no PC — o `moov` de 8 MB já era lido; os títulos somam ~1,2 KB | O parser busca os títulos na trilha de capítulos com `prefetchRange` em paralelo (4 por vez); a leitura via SAF abre um fluxo por pedido e aceita isso |
+| 2026-11-28 | 7 | Marcas só viram capítulos se forem coerentes (`InternalChapters.spans`: ≥ 2, crescentes, dentro da duração, ≥ 1 s cada); senão o arquivo fica inteiro | Sem a trilha de capítulos, o pacote usa a lista Nero (`chpl`) e *infere* a escala esticando o último capítulo até o fim do arquivo (só acerta se ele começar a < 2% do fim). No teste com leitura serial isso deu tempos 6,6% maiores e um último capítulo de 5 ms; a validação recusa esse caso |
+| 2026-11-28 | 7 | Ao reimportar, progresso e marcadores de um capítulo que some são levados ao capítulo do mesmo arquivo que contém o mesmo instante (`InternalChapters.relocate`), antes de apagar os capítulos antigos | Escolha do usuário: não perder a posição em livros já importados como arquivo único |
+| 2026-11-28 | 7 | `MediaItem.id` passou a ser o id do capítulo; URI e trecho vão em `extras` e o handler usa `ClippingAudioSource` | Capítulos internos dividem o mesmo URI; a posição continua relativa ao capítulo, então progresso e marcadores não mudam de formato |

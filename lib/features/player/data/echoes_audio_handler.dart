@@ -74,11 +74,33 @@ class EchoesAudioHandler extends BaseAudioHandler with SeekHandler {
       return;
     }
     await _player.setAudioSources(
-      [for (final item in items) AudioSource.uri(Uri.parse(item.id))],
+      [for (final item in items) sourceFor(item)],
       initialIndex: index,
       initialPosition: position,
     );
     _publishMediaItem(index);
+  }
+
+  /// Chaves de `MediaItem.extras` com o arquivo e, em capítulos internos,
+  /// o trecho dele. Sem extras, o id do item é o URI do arquivo.
+  static const uriKey = 'uri';
+  static const startKey = 'startMs';
+  static const endKey = 'endMs';
+
+  /// Fonte de áudio de um item da fila: o arquivo inteiro ou, com início e
+  /// fim, só o trecho do capítulo interno.
+  static AudioSource sourceFor(MediaItem item) {
+    final extras = item.extras ?? const <String, dynamic>{};
+    final uri = Uri.parse(extras[uriKey] as String? ?? item.id);
+    final start = extras[startKey] as int?;
+    final end = extras[endKey] as int?;
+    if (start == null || end == null) return AudioSource.uri(uri);
+    return ClippingAudioSource(
+      child: AudioSource.uri(uri),
+      start: Duration(milliseconds: start),
+      end: Duration(milliseconds: end),
+      duration: Duration(milliseconds: end - start),
+    );
   }
 
   /// Troca os textos e a capa da fila sem recarregar o áudio (o livro foi

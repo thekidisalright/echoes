@@ -18,7 +18,11 @@ void main() {
   setUp(() {
     storage = FakeStorageGateway()..permissions.add(root);
     metadata = FakeMetadataReader();
-    scanner = LibraryScanner(storage, metadata);
+    scanner = LibraryScanner(
+      storage,
+      metadata,
+      untitledChapter: (n) => 'Capítulo $n',
+    );
   });
 
   Future<List<BookScan>> scan(
@@ -33,6 +37,67 @@ void main() {
     skipUris: skip,
     onProgress: progress?.add,
   );
+
+  group('capítulos internos', () {
+    test('arquivo com capítulos vira um capítulo por trecho', () async {
+      final m4b = storage.addFile(root, 'Fogo/livro.m4b');
+      final mp3 = storage.addFile(root, 'Fogo/extra.mp3');
+      metadata.byUri[m4b] = const AudioFileMetadata(
+        title: 'Livro',
+        duration: Duration(minutes: 30),
+        chapters: [
+          AudioChapterMark(title: 'Conquista', start: Duration.zero),
+          AudioChapterMark(title: '', start: Duration(minutes: 10)),
+          AudioChapterMark(title: 'Fim', start: Duration(minutes: 25)),
+        ],
+      );
+      metadata.byUri[mp3] = const AudioFileMetadata(
+        duration: Duration(minutes: 2),
+      );
+
+      final book = (await scan(ImportMode.booksInFolders)).single.book;
+      final chapters = book.chapters;
+
+      expect(
+        [for (final c in chapters) c.id],
+        [mp3, '$m4b#0', '$m4b#1', '$m4b#2'],
+      );
+      expect(
+        [for (final c in chapters) c.title],
+        ['extra', 'Conquista', 'Capítulo 2', 'Fim'],
+      );
+      expect(chapters[2].uri, m4b);
+      expect(chapters[2].start, const Duration(minutes: 10));
+      expect(chapters[2].end, const Duration(minutes: 25));
+      expect(chapters[2].duration, const Duration(minutes: 15));
+      expect(chapters[1].start, Duration.zero);
+      expect(chapters.last.end, const Duration(minutes: 30));
+      expect(book.totalDuration, const Duration(minutes: 32));
+    });
+
+    test('lista inválida mantém o arquivo inteiro', () async {
+      final m4b = storage.addFile(root, 'Fogo/livro.m4b');
+      metadata.byUri[m4b] = const AudioFileMetadata(
+        title: 'Livro',
+        duration: Duration(minutes: 30),
+        chapters: [
+          AudioChapterMark(title: 'A', start: Duration.zero),
+          AudioChapterMark(
+            title: 'B',
+            start: Duration(minutes: 29, seconds: 59, milliseconds: 995),
+          ),
+        ],
+      );
+
+      final chapters = (await scan(ImportMode.booksInFolders))
+          .single
+          .book
+          .chapters;
+      expect(chapters.single.id, m4b);
+      expect(chapters.single.start, isNull);
+      expect(chapters.single.duration, const Duration(minutes: 30));
+    });
+  });
 
   List<String> chapterNames(BookScan b) => [
     for (final c in b.book.chapters) c.uri.split('/').last,

@@ -33,6 +33,7 @@ Textos entre aspas são os textos de UI exatos (vão para `lib/app/strings.dart`
 - **Autor:** `albumartist` → `artist` → vazio.
 - **Capa, nesta prioridade:** imagem da pasta com nome `cover|folder|front|artwork|album` → capa embutida no primeiro arquivo que tiver → primeira imagem da pasta (ordem natural).
 - **Duração:** dos metadados; a do livro é a soma.
+- **Capítulos internos (Fase 7):** um arquivo com 2 ou mais capítulos marcados (ex.: M4B) vira um capítulo por marca, no lugar onde o arquivo estaria na ordem. Título: o do arquivo → "Capítulo N". Cada trecho vai do início da marca ao início da seguinte; o primeiro começa em 0 e o último termina no fim do arquivo. Se as marcas forem incoerentes (fora de ordem, além do fim ou algum trecho com menos de 1 s), o arquivo continua sendo um capítulo só. Arquivos já importados só ganham os capítulos ao "Atualizar" a origem; a posição salva e os marcadores são levados para o capítulo interno equivalente.
 - Arquivo com metadado ilegível não quebra a importação: usa os fallbacks de nome e fica sem duração.
 
 ### 1.4 Atualizar origem
@@ -145,5 +146,5 @@ Folha inferior "Velocidade" — "Fica salva para este livro.": 0,8×, 1×, 1,25�
 ## 9. Fora do escopo da paridade (Fase 7 — opcionais, só depois de tudo acima)
 
 1. Velocidade de reprodução (0,8× a 2,0×), salva por livro. **Feito: ver §3.2.**
-2. Capítulos internos de arquivos M4B (um arquivo → vários capítulos via `startMs`/`endMs`).
+2. Capítulos internos de arquivos M4B (um arquivo → vários capítulos via `startMs`/`endMs`). **Feito: ver §1.3.**
 3. Marcar livro como concluído / filtrar concluídos.

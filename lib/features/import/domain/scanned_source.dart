@@ -57,7 +57,8 @@ class ScannedBook {
   }
 }
 
-/// Arquivo de áudio encontrado no escaneamento.
+/// Capítulo encontrado no escaneamento: um arquivo inteiro ou, em arquivos
+/// com capítulos internos, o trecho de [start] a [end] (id `<uri>#<índice>`).
 class ScannedChapter {
   const ScannedChapter({
     required this.id,
@@ -65,6 +66,8 @@ class ScannedChapter {
     required this.uri,
     this.trackNumber,
     this.duration,
+    this.start,
+    this.end,
   });
 
   final String id;
@@ -72,4 +75,6 @@ class ScannedChapter {
   final String uri;
   final int? trackNumber;
   final Duration? duration;
+  final Duration? start;
+  final Duration? end;
 }
